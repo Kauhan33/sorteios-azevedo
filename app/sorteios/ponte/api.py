@@ -1,0 +1,280 @@
+"""Ponte entre a interface (JavaScript) e o núcleo Python.
+
+Cada método público vira ``window.pywebview.api.<metodo>()`` no front end e
+devolve sempre um envelope ``{ok, dados}`` ou ``{ok: false, erro}`` — a
+interface nunca recebe uma exceção crua.
+"""
+from __future__ import annotations
+
+import functools
+import logging
+import os
+import threading
+from collections.abc import Callable
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, ValidationError
+
+from .. import NOME_APP, __version__
+from ..config import Configuracao
+from ..dominio.modelos import (
+    AjustesTema,
+    EdicaoLista,
+    EdicaoParticipante,
+    ErroNegocio,
+    LoteParticipantes,
+    NovaLista,
+    NovoParticipante,
+    PedidoSorteio,
+    Renumeracao,
+    para_json,
+)
+from ..servicos import planilhas
+from ..servicos.listas import ServicoListas
+from ..servicos.sorteios import ServicoSorteios
+from ..servicos.temas import ServicoTemas
+
+log = logging.getLogger(__name__)
+
+_CAMPOS = {"nome": "Nome", "descricao": "Descrição", "numero": "Número", "detalhe": "Detalhe",
+           "quantidade": "Quantidade", "titulo": "Prêmio", "texto": "Texto", "contagem_segundos": "Contagem"}
+
+
+def _mensagem_validacao(erro: ValidationError) -> str:
+    e = erro.errors()[0]
+    campo = _CAMPOS.get(str(e["loc"][-1]) if e["loc"] else "", "Campo")
+    match e["type"]:
+        case "string_too_short" | "missing":
+            return f"{campo}: preencha este campo."
+        case "string_too_long":
+            return f"{campo}: texto longo demais (máx. {e['ctx']['max_length']})."
+        case "greater_than_equal":
+            return f"{campo}: o mínimo é {e['ctx']['ge']}."
+        case "less_than_equal":
+            return f"{campo}: o máximo é {e['ctx']['le']}."
+        case "int_parsing" | "int_type":
+            return f"{campo}: informe um número inteiro."
+    return f"{campo}: valor inválido."
+
+
+def endpoint(modelo: type[BaseModel] | None = None) -> Callable:
+    """Valida a entrada com o modelo pydantic e padroniza a resposta."""
+
+    def decorador(func: Callable) -> Callable:
+        @functools.wraps(func)
+        def envelope(self: "Api", *args: Any) -> dict[str, Any]:
+            try:
+                if modelo is not None:
+                    args = (modelo.model_validate(args[0] if args else {}),)
+                return {"ok": True, "dados": para_json(func(self, *args))}
+            except ValidationError as e:
+                return {"ok": False, "erro": _mensagem_validacao(e)}
+            except ErroNegocio as e:
+                return {"ok": False, "erro": str(e)}
+            except Exception:
+                log.exception("Falha em %s", func.__name__)
+                return {"ok": False, "erro": "Algo deu errado. Os detalhes foram gravados no log do app."}
+
+        return envelope
+
+    return decorador
+
+
+class Api:
+    def __init__(self, cfg: Configuracao, listas: ServicoListas, sorteios: ServicoSorteios, temas: ServicoTemas) -> None:
+        self._cfg = cfg
+        self._listas = listas
+        self._sorteios = sorteios
+        self._temas = temas
+        self._janela: Any = None
+        self._maximizada = True
+        self._arquivos_gerados: set[str] = set()
+        self._lock_dialogo = threading.Lock()
+
+    def _vincular(self, janela: Any, area: tuple[int, int, int, int] = (0, 0, 1366, 768)) -> None:
+        self._janela = janela
+        self._area = area
+
+    # ----------------------------------------------------------- arranque
+    @endpoint()
+    def iniciar(self) -> dict[str, Any]:
+        return {
+            "app": NOME_APP,
+            "versao": __version__,
+            "tema": self._temas.vigente(),
+            "temas": self._temas.listar(),
+            "ajustes": self._temas.ajustes(),
+            "resumo": self._sorteios.resumo(),
+        }
+
+    @endpoint()
+    def resumo(self) -> dict[str, int]:
+        return self._sorteios.resumo()
+
+    # -------------------------------------------------------------- listas
+    @endpoint()
+    def listas(self):
+        return self._listas.listar()
+
+    @endpoint()
+    def lista(self, lista_id: int):
+        return self._listas.obter(int(lista_id))
+
+    @endpoint(NovaLista)
+    def lista_criar(self, dados: NovaLista):
+        return self._listas.criar(dados)
+
+    @endpoint(EdicaoLista)
+    def lista_editar(self, dados: EdicaoLista):
+        return self._listas.editar(dados)
+
+    @endpoint()
+    def lista_duplicar(self, lista_id: int):
+        return self._listas.duplicar(int(lista_id))
+
+    @endpoint()
+    def lista_excluir(self, lista_id: int) -> bool:
+        self._listas.excluir(int(lista_id))
+        return True
+
+    @endpoint(Renumeracao)
+    def lista_renumerar(self, dados: Renumeracao):
+        return self._listas.renumerar(dados)
+
+    # ------------------------------------------------------- participantes
+    @endpoint(NovoParticipante)
+    def participante_adicionar(self, dados: NovoParticipante):
+        return self._listas.adicionar(dados)
+
+    @endpoint(EdicaoParticipante)
+    def participante_editar(self, dados: EdicaoParticipante):
+        return self._listas.editar_participante(dados)
+
+    @endpoint()
+    def participante_remover(self, participante_id: int) -> bool:
+        self._listas.remover_participante(int(participante_id))
+        return True
+
+    @endpoint(LoteParticipantes)
+    def participantes_lote(self, dados: LoteParticipantes):
+        return self._listas.adicionar_lote(dados)
+
+    # ------------------------------------------------- arquivos (nativos)
+    def _dialogo(self, tipo: int, **kw: Any) -> str | None:
+        import webview
+
+        with self._lock_dialogo:
+            r = self._janela.create_file_dialog(webview.FileDialog(tipo), **kw)
+        if not r:
+            return None
+        return r if isinstance(r, str) else r[0]
+
+    @endpoint()
+    def lista_importar(self, lista_id: int):
+        caminho = self._dialogo(
+            10,
+            directory=str(Path.home() / "Documents"),
+            file_types=("Planilhas (*.xlsx;*.csv)", "Excel (*.xlsx)", "CSV (*.csv)"),
+        )
+        if not caminho:
+            return None
+        entradas = planilhas.ler_participantes(caminho)
+        relatorio = self._listas.adicionar_entradas(int(lista_id), entradas)
+        return {**asdict(relatorio), "arquivo": Path(caminho).name}
+
+    def _salvar(self, nome: str, gerar: Callable[[Path], Path]) -> dict[str, str] | None:
+        caminho = self._dialogo(30, directory=str(self._cfg.exportacoes), save_filename=nome,
+                                file_types=("Excel (*.xlsx)",))
+        if not caminho:
+            return None
+        destino = Path(caminho)
+        if destino.suffix.lower() != ".xlsx":
+            destino = destino.with_suffix(".xlsx")
+        try:
+            gerar(destino)
+        except PermissionError:
+            raise ErroNegocio("Não consegui gravar: o arquivo está aberto no Excel? Feche e tente de novo.") from None
+        self._arquivos_gerados.add(str(destino))
+        return {"caminho": str(destino), "nome": destino.name}
+
+    @endpoint()
+    def lista_exportar(self, lista_id: int):
+        lista = self._listas.obter(int(lista_id))
+        return self._salvar(planilhas.nome_arquivo(f"Lista {lista.nome}"), lambda d: planilhas.exportar_lista(lista, d))
+
+    @endpoint()
+    def historico_exportar(self):
+        dados = self._sorteios.historico()
+        if not dados:
+            raise ErroNegocio("Ainda não há sorteios para exportar.")
+        return self._salvar(planilhas.nome_arquivo("Historico de sorteios"), lambda d: planilhas.exportar_historico(dados, d))
+
+    @endpoint()
+    def abrir_arquivo(self, caminho: str) -> bool:
+        # Só abre arquivos que o próprio app gerou nesta sessão.
+        if caminho not in self._arquivos_gerados or not Path(caminho).is_file():
+            raise ErroNegocio("Arquivo não disponível.")
+        os.startfile(caminho)  # noqa: S606 - caminho controlado pelo app
+        return True
+
+    @endpoint()
+    def abrir_pasta_dados(self) -> bool:
+        os.startfile(self._cfg.dados)  # noqa: S606
+        return True
+
+    # ------------------------------------------------------------ sorteios
+    @endpoint(PedidoSorteio)
+    def sortear(self, pedido: PedidoSorteio):
+        return self._sorteios.sortear(pedido, tema=self._temas.id_vigente())
+
+    @endpoint()
+    def historico(self):
+        return self._sorteios.historico()
+
+    @endpoint()
+    def sorteio_verificar(self, sorteio_id: int):
+        return self._sorteios.verificar(int(sorteio_id))
+
+    # --------------------------------------------------------------- temas
+    @endpoint()
+    def tema(self, tema_id: str):
+        return self._temas.carregar(str(tema_id))
+
+    @endpoint(AjustesTema)
+    def ajustes_salvar(self, dados: AjustesTema):
+        return {"ajustes": self._temas.salvar_ajustes(dados), "tema": self._temas.vigente()}
+
+    # -------------------------------------------------------------- janela
+    @endpoint()
+    def janela_minimizar(self) -> bool:
+        self._janela.minimize()
+        return True
+
+    @endpoint()
+    def janela_maximizar(self) -> bool:
+        # Janela sem borda: "maximizar" = ocupar a área útil; "restaurar" = janela centralizada.
+        x, y, w, h = self._area
+        if self._maximizada:
+            rw, rh = min(1280, w - 80), min(800, h - 60)
+            self._janela.resize(rw, rh)
+            self._janela.move(x + (w - rw) // 2, y + (h - rh) // 2)
+        else:
+            from ..desktop.windows import encaixar_na_area
+
+            if not encaixar_na_area(self._janela):
+                self._janela.move(x, y)
+                self._janela.resize(w, h)
+        self._maximizada = not self._maximizada
+        return self._maximizada
+
+    @endpoint()
+    def janela_tela_cheia(self) -> bool:
+        self._janela.toggle_fullscreen()
+        return True
+
+    @endpoint()
+    def janela_fechar(self) -> bool:
+        self._janela.destroy()
+        return True

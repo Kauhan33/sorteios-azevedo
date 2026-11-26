@@ -1,0 +1,17 @@
+# Dados reais (nomes de participantes, histórico, logs) ficam só no computador/backup
+dados/
+
+# Ambiente Python (recriado pelo Instalar.ps1)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Atalhos e configurações locais (têm caminhos deste computador)
+*.lnk
+.claude/
+
+# Sistema
+Thumbs.db
+~$*
+*.tmp

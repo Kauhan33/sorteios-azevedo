@@ -1,0 +1,42 @@
+/* Tokens de design. As cores --c-* são sobrescritas pelo tema ativo (tema.json). */
+:root {
+  --c-primaria: #7A1232;
+  --c-primaria-forte: #560A22;
+  --c-primaria-suave: #F4E9EC;
+  --c-acento: #C9A24A;
+  --c-acento-claro: #F1DFA6;
+  --c-neutra: #707070;
+  --c-palco-fundo: #0A0406;
+  --c-palco-texto: #FFFFFF;
+
+  --bg: #F3F1F2;
+  --superficie: #FFFFFF;
+  --superficie-2: #F9F7F8;
+  --borda: #E7E1E3;
+  --borda-forte: #D6CDD0;
+  --texto: #1E191B;
+  --texto-2: #5D5558;
+  --texto-3: #958C8F;
+  --sucesso: #2E7D5B;
+  --sucesso-suave: #E5F3EC;
+  --perigo: #B3261E;
+  --perigo-suave: #FBEAE8;
+
+  --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fonte-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --fonte-mono: "Cascadia Mono", Consolas, monospace;
+
+  --raio: 16px;
+  --raio-md: 12px;
+  --raio-sm: 8px;
+  --sombra-1: 0 1px 2px rgb(40 8 20 / .06), 0 1px 1px rgb(40 8 20 / .04);
+  --sombra-2: 0 12px 32px -14px rgb(70 10 32 / .28), 0 2px 6px rgb(40 8 20 / .05);
+  --sombra-3: 0 30px 80px -20px rgb(30 4 14 / .45);
+  --anel-foco: 0 0 0 3px color-mix(in srgb, var(--c-primaria) 28%, transparent);
+
+  --ease-saida: cubic-bezier(.16, 1, .3, 1);
+  --ease-mola: cubic-bezier(.34, 1.56, .64, 1);
+
+  --altura-barra: 38px;
+  --largura-menu: 248px;
+}

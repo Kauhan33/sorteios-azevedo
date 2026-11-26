@@ -1,0 +1,29 @@
+{
+  "nome": "Azevedo Clássico",
+  "descricao": "O padrão da marca: bordô, dourado e grafite, com ondas de seda e brilho dourado no palco.",
+  "versao": 1,
+  "cores": {
+    "primaria": "#7A1232",
+    "primaria-forte": "#560A22",
+    "primaria-suave": "#F4E9EC",
+    "acento": "#C9A24A",
+    "acento-claro": "#F1DFA6",
+    "neutra": "#707070",
+    "palco-fundo": "#0A0406",
+    "palco-texto": "#FFFFFF"
+  },
+  "palco": {
+    "logo": "assets/logo-branca.png",
+    "simbolo": "assets/simbolo-branco.png",
+    "imagem_fundo": null,
+    "ondas": ["#8E1539", "#4A0A1C", "#C9A24A"],
+    "particulas": { "tipo": "brilho", "cores": ["#F1DFA6", "#C9A24A", "#FFFFFF"], "quantidade": 90 },
+    "confete": ["#7A1232", "#A3173F", "#C9A24A", "#F1DFA6", "#FFFFFF"],
+    "frases": {
+      "preparo": "Preparem o coração",
+      "contagem": ["Quem será?", "Está chegando…", "Segura a emoção!", "Respira fundo…", "É agora!"],
+      "roleta": "Sorteando",
+      "vitoria": "Parabéns!"
+    }
+  }
+}

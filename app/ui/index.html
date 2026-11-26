@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorteios Azevedo</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/telas.css">
+  <link rel="stylesheet" href="css/palco.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div id="abertura" class="abertura" aria-hidden="true">
+    <img src="assets/logo-branca.png" alt="">
+    <div class="abertura-linha"></div>
+  </div>
+
+  <header class="barra-titulo pywebview-drag-region">
+    <div class="barra-marca pywebview-drag-region">
+      <img src="assets/simbolo-branco.png" alt="">
+      <span>Sorteios <b>Azevedo</b></span>
+    </div>
+    <div class="barra-centro pywebview-drag-region" id="barra-centro"></div>
+    <div class="barra-botoes">
+      <button class="btn-janela" data-janela="minimizar" title="Minimizar" aria-label="Minimizar">
+        <svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button class="btn-janela" data-janela="maximizar" title="Restaurar / maximizar" aria-label="Maximizar">
+        <svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+      <button class="btn-janela fechar" data-janela="fechar" title="Fechar" aria-label="Fechar">
+        <svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="casca">
+    <nav class="menu" aria-label="Navegação">
+      <div class="menu-logo"><img src="assets/logo-branca.png" alt="Azevedo Contábil"></div>
+      <div class="menu-itens" id="menu-itens"></div>
+      <div class="menu-rodape">
+        <div class="tema-chip" id="tema-chip"></div>
+        <small id="versao"></small>
+      </div>
+    </nav>
+    <main class="conteudo" id="conteudo" tabindex="-1"></main>
+  </div>
+
+  <div id="palco-raiz"></div>
+  <div id="modais"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>
