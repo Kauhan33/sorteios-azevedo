@@ -24,6 +24,11 @@ def configurar_log(pasta: Path, debug: bool) -> None:
 
 
 def main() -> int:
+    if "--desinstalar" in sys.argv:
+        from sorteios.desktop.instalacao import desinstalar
+
+        return desinstalar()
+
     debug = "--debug" in sys.argv
     cfg = carregar()
     configurar_log(cfg.logs, debug)

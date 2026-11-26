@@ -7,6 +7,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
+# Saídas do gerador de instalador (recriadas por ferramentas/gerar_instalador.py)
+build/
+dist/
+
 # Atalhos e configurações locais (têm caminhos deste computador)
 *.lnk
 .claude/

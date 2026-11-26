@@ -12,8 +12,33 @@ Dois cliques em **`Sorteios Azevedo.lnk`** (nesta pasta). Para ter o atalho na �
 powershell -ExecutionPolicy Bypass -File .\Instalar.ps1 -AreaDeTrabalho
 ```
 
-Em outro computador: copie a pasta (sem `.venv` e sem `dados`, se quiser começar do zero) e rode o
-`Instalar.ps1`. Precisa de Python 3.12+ e do WebView2, que já vem no Windows 10/11.
+Este é o modo de desenvolvimento (roda com o Python da `.venv` desta pasta).
+
+## Instalar em outro computador
+
+1. Gere o instalador (neste computador):
+
+   ```powershell
+   .\.venv\Scripts\python.exe ferramentas\gerar_instalador.py
+   ```
+
+   Sai em `dist\Instalar Sorteios Azevedo <versão>.exe` (cerca de 32 MB, um arquivo só).
+2. Leve esse `.exe` para o outro computador (pendrive, rede) e dê dois cliques. Não precisa de Python
+   nem de administrador. Como o instalador não é assinado digitalmente, o Windows pode mostrar
+   "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
+3. O instalador põe o programa em `%LOCALAPPDATA%\Programs\Sorteios Azevedo`, cria os atalhos
+   (menu Iniciar e, se marcado, Área de Trabalho) e registra o app em **Configurações → Aplicativos instalados**.
+   Precisa do WebView2 (já vem no Windows 11 e na maioria dos Windows 10); se faltar, o instalador avisa e abre o download.
+
+- **Atualizar:** gere o instalador da versão nova (mude `__version__` em `app/sorteios/__init__.py`) e rode-o por cima.
+  Listas e histórico são mantidos.
+- **Desinstalar:** Configurações → Aplicativos instalados → Sorteios Azevedo → Desinstalar. Remove programa e
+  atalhos; os dados **ficam** (reinstalando, tudo volta).
+- **Dados na versão instalada:** `%LOCALAPPDATA%\SorteiosAzevedo` (`dados\sorteios.db`, `dados\logs`,
+  `temas\`). Botões "Abrir pasta de dados" e "Abrir pasta de temas" em **Temas e ajustes**.
+  Essa pasta **não** entra no backup da pasta Cloud; copie o `sorteios.db` se quiser guardar.
+- **Levar as listas deste computador:** com o app fechado nos dois computadores, copie `dados\sorteios.db`
+  desta pasta para `%LOCALAPPDATA%\SorteiosAzevedo\dados\` de lá (substituindo).
 
 ## Como usar
 
@@ -59,7 +84,9 @@ Em outro computador: copie a pasta (sem `.venv` e sem `dados`, se quiser começa
 O tema muda cores do app, fundo do palco (ondas e partículas), confetes e frases.
 Hoje existe só o **Azevedo Clássico** (`temas/azevedo`). Para criar o tema de um mês:
 
-1. Copie a pasta `temas/azevedo` para, por exemplo, `temas/natal`.
+1. Copie a pasta `temas/azevedo` para, por exemplo, `temas/natal`. Na versão instalada, a pasta de temas é
+   `%LOCALAPPDATA%\SorteiosAzevedo\temas` (botão **Abrir pasta de temas**); os temas oficiais são
+   atualizados a cada instalação, então dê ao tema novo um nome próprio.
 2. Edite o `temas/natal/tema.json`:
    - `nome`, `descricao`;
    - `cores`: `primaria`, `primaria-forte`, `primaria-suave`, `acento`, `acento-claro`, `palco-fundo`…;
@@ -72,7 +99,7 @@ Hoje existe só o **Azevedo Clássico** (`temas/azevedo`). Para criar o tema de 
 
 ## Dados
 
-- Banco SQLite em `dados/sorteios.db`; log em `dados/logs/app.log`; exportações sugeridas em `dados/exportacoes`.
+- Modo desenvolvimento: banco SQLite em `dados/sorteios.db`; log em `dados/logs/app.log`; exportações sugeridas em `dados/exportacoes`.
 - A pasta entra no backup diário da pasta Cloud (espelho em `U:\Kauhan Roger\BKP Claude`).
 - Excluir uma lista **não apaga** o histórico dos sorteios dela.
 
@@ -89,13 +116,16 @@ app/
     servicos/                regras de negócio: listas, sorteios, motor auditável, planilhas, temas
     ponte/api.py             API exposta ao front end; envelope {ok, dados | erro} e validação
     desktop/windows.py       integração Windows: ícone na barra, instância única, encaixe na tela
+    desktop/instalacao.py    instalação por usuário: atalhos, registro, desinstalação (--desinstalar)
   ui/                        front end sem framework e sem build (ES modules)
     css/                     tokens de design, componentes, telas, palco
     js/nucleo/               ponte com o Python, templates seguros (escape), estado, modais/toasts
     js/views/                telas: início, listas, sorteio, histórico, ajustes
     js/palco/                palco.js (máquina de estados), ceu.js (canvas), confete.js, audio.js (Web Audio)
 temas/<id>/tema.json         temas mensais
-ferramentas/                 prepara_assets.py (logos/ícone a partir de Pictures\Midias Azevedo), servidor_dev.py
+ferramentas/                 prepara_assets.py (logos/ícone a partir de Pictures\Midias Azevedo), servidor_dev.py,
+                             gerar_instalador.py (PyInstaller: programa + instalador)
+instalador/                  instalador.py e tela.html (janela do instalador, visual Azevedo)
 tests/                       pytest do núcleo (motor, listas, sorteios, planilhas, temas, API)
 ```
 

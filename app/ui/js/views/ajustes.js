@@ -34,7 +34,8 @@ export async function montar(el) {
               </button>`)}
             <div class="tema-cartao novo">
               ${icone('paleta')}<b>Novos temas</b>
-              <small>Copie a pasta <span class="mono">temas/azevedo</span>, renomeie (ex.: <span class="mono">natal</span>) e edite o <span class="mono">tema.json</span>. Ele aparece aqui ao reabrir o app.</small>
+              <small>Na pasta de temas, copie a pasta <span class="mono">azevedo</span>, renomeie (ex.: <span class="mono">natal</span>) e edite o <span class="mono">tema.json</span>. Ele aparece aqui ao reabrir o app.</small>
+              <button type="button" class="btn btn-secundario" id="pasta-temas">${icone('pasta')} Abrir pasta de temas</button>
             </div>
           </div></div>
         </div>
@@ -67,7 +68,7 @@ export async function montar(el) {
         <div class="cartao">
           <div class="cartao-cab"><h3>Dados</h3></div>
           <div class="cartao-corpo linha">
-            <p class="espaco mudo">Listas e sorteios ficam num banco SQLite na pasta <span class="mono">dados</span> do app.</p>
+            <p class="espaco mudo">Listas e sorteios ficam num banco SQLite na pasta de dados do app (separada do programa: atualizar ou desinstalar não apaga nada).</p>
             <button class="btn btn-secundario" id="pasta">${icone('pasta')} Abrir pasta de dados</button>
           </div>
         </div>
@@ -83,6 +84,7 @@ export async function montar(el) {
     on(el, 'input', '#contagem', (_, i) => { aj.contagem_segundos = +i.value; $('#seg', el).textContent = `${i.value}s`; }),
     on(el, 'change', '#som', (_, i) => { aj.som = i.checked; }),
     on(el, 'click', '#pasta', () => api.abrir_pasta_dados().catch(erro)),
+    on(el, 'click', '#pasta-temas', () => api.abrir_pasta_temas().catch(erro)),
     on(el, 'click', '#salvar', async () => {
       try {
         const r = await api.ajustes_salvar(aj);

@@ -224,6 +224,11 @@ class Api:
         os.startfile(self._cfg.dados)  # noqa: S606
         return True
 
+    @endpoint()
+    def abrir_pasta_temas(self) -> bool:
+        os.startfile(self._cfg.temas)  # noqa: S606
+        return True
+
     # ------------------------------------------------------------ sorteios
     @endpoint(PedidoSorteio)
     def sortear(self, pedido: PedidoSorteio):
