@@ -6,14 +6,16 @@ import { aplicarTema } from './nucleo/tema.js';
 import { erro } from './nucleo/ui.js';
 import * as inicio from './views/inicio.js';
 import * as listas from './views/listas.js';
+import * as amigo from './views/amigo.js';
 import * as sorteio from './views/sorteio.js';
 import * as historico from './views/historico.js';
 import * as ajustes from './views/ajustes.js';
 
-const ROTAS = { inicio, listas, sorteio, historico, ajustes };
+const ROTAS = { inicio, listas, amigo, sorteio, historico, ajustes };
 const MENU = [
   { rota: 'inicio', rotulo: 'Início', icone: 'inicio' },
   { rota: 'listas', rotulo: 'Listas', icone: 'listas' },
+  { rota: 'amigo', rotulo: 'Amigo Secreto', icone: 'presente' },
   { rota: 'historico', rotulo: 'Histórico', icone: 'historico' },
   { rota: 'ajustes', rotulo: 'Temas e ajustes', icone: 'ajustes' },
   { rota: 'sorteio', rotulo: 'Sortear agora', icone: 'trofeu', destaque: true },
@@ -52,9 +54,9 @@ function controlesJanela() {
 
 function atalhos() {
   document.addEventListener('keydown', (e) => {
-    if (!e.ctrlKey || e.altKey || document.querySelector('.palco, .modal-fundo')) return;
+    if (!e.ctrlKey || e.altKey || document.querySelector('.palco, .modal-fundo, .sorteando')) return;
     const i = Number(e.key) - 1;
-    const ordem = ['inicio', 'listas', 'sorteio', 'historico', 'ajustes'];
+    const ordem = ['inicio', 'listas', 'sorteio', 'historico', 'ajustes', 'amigo'];
     if (ordem[i]) { e.preventDefault(); ir(ordem[i]); }
   });
   // Sem menu de contexto do navegador nem zoom acidental: isto é um app.

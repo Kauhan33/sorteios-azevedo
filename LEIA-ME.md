@@ -69,6 +69,38 @@ Este é o modo de desenvolvimento (roda com o Python da `.venv` desta pasta).
 4. **Histórico**: todos os sorteios, com **Verificar** (refaz o cálculo e prova que o resultado não foi
    alterado) e **Exportar para Excel**.
 
+## Amigo Secreto
+
+Aba própria no menu (atalho `Ctrl+6`), separada dos sorteios de números.
+
+1. **Novo grupo** (ex.: "Amigo secreto de Natal 2026"). Dá para escrever uma mensagem que vai junto no e-mail
+   (valor sugerido, data da troca…).
+2. **Cadastre as pessoas** com *Nome*, *Setor* e *E-mail*: uma a uma, **Colar vários**
+   (`Nome; Setor; e-mail`, `Nome <e-mail>` ou colunas do Excel) ou **Importar planilha** (.xlsx/.csv).
+   O e-mail é opcional (quem não tem só vê o resultado pelo olhinho). Mínimo de 3 pessoas.
+3. **Sortear amigo secreto**: sorteio aleatório em que **ninguém tira a si mesmo, ninguém é tirado duas vezes e
+   ninguém sobra**. A opção *Evitar troca direta* (ligada por padrão) impede que A tire B e B tire A.
+   Depois do sorteio não dá para incluir/remover pessoas (corrigir nome, setor e e-mail continua valendo);
+   **Desfazer sorteio** apaga o resultado e libera para sortear de novo.
+4. **Resultado oculto**: a tela nunca mostra os pares. Cada linha tem um **olhinho cortado**; ao clicar, aparece o
+   amigo secreto **só daquela pessoa**, e ele se esconde sozinho em 12 s, ao clicar em outra pessoa ou ao
+   minimizar o app. O botão do escudo **Verifica** a integridade sem revelar os pares.
+5. **Enviar por e-mail**: botão **E-mail** (topo) para configurar a conta de envio e testar; depois
+   **Enviar e-mails** manda a cada pessoa uma mensagem só com o amigo secreto dela (quem já recebeu não recebe de
+   novo; o lápis/avião da linha corrige e reenvia individualmente).
+
+**Cuidados**
+
+- A senha do e-mail fica no **Gerenciador de Credenciais do Windows** (só deste usuário), nunca no banco do app,
+  nos logs ou no backup da pasta Cloud. O servidor, a porta e o remetente ficam no banco.
+- Use uma **conta de e-mail só para isso** (ex.: `sorteios@…`): os e-mails enviados ficam na pasta *Enviados*
+  dela e mostrariam todos os resultados a quem abrir. Gmail e Microsoft 365 costumam exigir *senha de aplicativo*.
+- O banco guarda os pares (para o olhinho e o e-mail). Quem abrir `dados\sorteios.db` direto consegue ler; a
+  proteção é da tela do app, não do arquivo.
+- Atualizar uma instalação existente é automático (o banco ganha as tabelas novas na primeira abertura). Para
+  levar a função a outro computador é preciso **gerar o instalador de novo**.
+- Testado com um servidor SMTP local de teste; o primeiro envio real deve ser conferido com **Salvar e testar**.
+
 ## Transparência do sorteio
 
 - O resultado é sorteado e **gravado antes da animação**. Se o palco for fechado no meio, o resultado já está

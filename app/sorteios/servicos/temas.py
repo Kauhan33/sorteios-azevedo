@@ -72,7 +72,8 @@ class ServicoTemas:
     # ---------------------------------------------------------------- ajustes
     def ajustes(self) -> dict[str, Any]:
         with self.banco.leitura() as con:
-            return {**AJUSTES_PADRAO, **Ajustes.ler(con)}
+            gravados = Ajustes.ler(con)
+        return {**AJUSTES_PADRAO, **{k: v for k, v in gravados.items() if k in AJUSTES_PADRAO}}
 
     def salvar_ajustes(self, dados: AjustesTema) -> dict[str, Any]:
         existentes = {t["id"] for t in self.listar()}

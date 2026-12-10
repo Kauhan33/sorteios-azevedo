@@ -42,14 +42,19 @@ def main() -> int:
     import webview
 
     from sorteios.infra.banco import Banco
+    from sorteios.infra.segredos import CofreWindows
     from sorteios.ponte.api import Api
+    from sorteios.servicos.amigo import ServicoAmigo
+    from sorteios.servicos.correio import ServicoCorreio
     from sorteios.servicos.listas import ServicoListas
     from sorteios.servicos.sorteios import ServicoSorteios
     from sorteios.servicos.temas import ServicoTemas
 
     try:
         banco = Banco(cfg.banco)
-        api = Api(cfg, ServicoListas(banco), ServicoSorteios(banco), ServicoTemas(cfg.temas, banco))
+        amigo = ServicoAmigo(banco)
+        correio = ServicoCorreio(banco, amigo, CofreWindows(), logo=cfg.ui / "assets" / "logo-branca.png")
+        api = Api(cfg, ServicoListas(banco), ServicoSorteios(banco), ServicoTemas(cfg.temas, banco), amigo, correio)
     except Exception as e:  # pragma: no cover - falha de arranque
         log.exception("Falha ao iniciar")
         windows.aviso(NOME_APP, f"Não foi possível iniciar o app:\n\n{e}")

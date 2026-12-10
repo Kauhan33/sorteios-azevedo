@@ -21,17 +21,27 @@ from .. import NOME_APP, __version__
 from ..config import Configuracao
 from ..dominio.modelos import (
     AjustesTema,
+    ConfigEmail,
+    EdicaoAmigo,
+    EdicaoGrupoAmigo,
     EdicaoLista,
     EdicaoParticipante,
     ErroNegocio,
+    LoteAmigos,
     LoteParticipantes,
     NovaLista,
+    NovoAmigo,
+    NovoGrupoAmigo,
     NovoParticipante,
+    PedidoEnvio,
     PedidoSorteio,
+    PedidoTesteEmail,
     Renumeracao,
     para_json,
 )
 from ..servicos import planilhas
+from ..servicos.amigo import ServicoAmigo
+from ..servicos.correio import ServicoCorreio
 from ..servicos.listas import ServicoListas
 from ..servicos.sorteios import ServicoSorteios
 from ..servicos.temas import ServicoTemas
@@ -39,7 +49,10 @@ from ..servicos.temas import ServicoTemas
 log = logging.getLogger(__name__)
 
 _CAMPOS = {"nome": "Nome", "descricao": "Descrição", "numero": "Número", "detalhe": "Detalhe",
-           "quantidade": "Quantidade", "titulo": "Prêmio", "texto": "Texto", "contagem_segundos": "Contagem"}
+           "quantidade": "Quantidade", "titulo": "Prêmio", "texto": "Texto", "contagem_segundos": "Contagem",
+           "setor": "Setor", "email": "E-mail", "mensagem": "Mensagem", "servidor": "Servidor", "porta": "Porta",
+           "remetente_email": "E-mail do remetente", "remetente_nome": "Nome do remetente", "destino": "Destino",
+           "usuario": "Usuário", "senha": "Senha"}
 
 
 def _mensagem_validacao(erro: ValidationError) -> str:
@@ -56,6 +69,10 @@ def _mensagem_validacao(erro: ValidationError) -> str:
             return f"{campo}: o máximo é {e['ctx']['le']}."
         case "int_parsing" | "int_type":
             return f"{campo}: informe um número inteiro."
+        case "value_error":
+            return f"{campo}: {str(e['msg']).removeprefix('Value error, ')}"
+        case "literal_error":
+            return f"{campo}: opção inválida."
     return f"{campo}: valor inválido."
 
 
@@ -83,11 +100,21 @@ def endpoint(modelo: type[BaseModel] | None = None) -> Callable:
 
 
 class Api:
-    def __init__(self, cfg: Configuracao, listas: ServicoListas, sorteios: ServicoSorteios, temas: ServicoTemas) -> None:
+    def __init__(
+        self,
+        cfg: Configuracao,
+        listas: ServicoListas,
+        sorteios: ServicoSorteios,
+        temas: ServicoTemas,
+        amigo: ServicoAmigo | None = None,
+        correio: ServicoCorreio | None = None,
+    ) -> None:
         self._cfg = cfg
         self._listas = listas
         self._sorteios = sorteios
         self._temas = temas
+        self._amigo = amigo
+        self._correio = correio
         self._janela: Any = None
         self._maximizada = True
         self._arquivos_gerados: set[str] = set()
@@ -250,6 +277,96 @@ class Api:
     @endpoint(AjustesTema)
     def ajustes_salvar(self, dados: AjustesTema):
         return {"ajustes": self._temas.salvar_ajustes(dados), "tema": self._temas.vigente()}
+
+    # ------------------------------------------------------- amigo secreto
+    @endpoint()
+    def amigo_grupos(self):
+        return self._amigo.grupos()
+
+    @endpoint()
+    def amigo_grupo(self, grupo_id: int):
+        return self._amigo.obter(int(grupo_id))
+
+    @endpoint(NovoGrupoAmigo)
+    def amigo_grupo_criar(self, dados: NovoGrupoAmigo):
+        return self._amigo.criar(dados)
+
+    @endpoint(EdicaoGrupoAmigo)
+    def amigo_grupo_editar(self, dados: EdicaoGrupoAmigo):
+        return self._amigo.editar(dados)
+
+    @endpoint()
+    def amigo_grupo_excluir(self, grupo_id: int) -> bool:
+        self._amigo.excluir(int(grupo_id))
+        return True
+
+    @endpoint(NovoAmigo)
+    def amigo_participante_adicionar(self, dados: NovoAmigo):
+        return self._amigo.adicionar(dados)
+
+    @endpoint(EdicaoAmigo)
+    def amigo_participante_editar(self, dados: EdicaoAmigo):
+        return self._amigo.editar_participante(dados)
+
+    @endpoint()
+    def amigo_participante_remover(self, participante_id: int) -> bool:
+        self._amigo.remover_participante(int(participante_id))
+        return True
+
+    @endpoint(LoteAmigos)
+    def amigo_participantes_lote(self, dados: LoteAmigos):
+        return self._amigo.adicionar_lote(dados)
+
+    @endpoint()
+    def amigo_importar(self, grupo_id: int):
+        caminho = self._dialogo(
+            10,
+            directory=str(Path.home() / "Documents"),
+            file_types=("Planilhas (*.xlsx;*.csv)", "Excel (*.xlsx)", "CSV (*.csv)"),
+        )
+        if not caminho:
+            return None
+        relatorio = self._amigo.adicionar_entradas(int(grupo_id), planilhas.ler_amigos(caminho))
+        return {**asdict(relatorio), "arquivo": Path(caminho).name}
+
+    @endpoint()
+    def amigo_sortear(self, grupo_id: int):
+        return self._amigo.sortear(int(grupo_id))
+
+    @endpoint()
+    def amigo_desfazer(self, grupo_id: int):
+        return self._amigo.desfazer(int(grupo_id))
+
+    @endpoint()
+    def amigo_revelar(self, participante_id: int):
+        # Único caminho que expõe um resultado, uma pessoa por vez.
+        return self._amigo.revelar(int(participante_id))
+
+    @endpoint()
+    def amigo_verificar(self, grupo_id: int):
+        return self._amigo.verificar(int(grupo_id))
+
+    # ------------------------------------------------------------- e-mail
+    @endpoint()
+    def email_config(self):
+        return self._correio.config()
+
+    @endpoint(ConfigEmail)
+    def email_salvar(self, dados: ConfigEmail):
+        return self._correio.salvar(dados)
+
+    @endpoint(PedidoTesteEmail)
+    def email_testar(self, dados: PedidoTesteEmail) -> bool:
+        self._correio.testar(dados.destino)
+        return True
+
+    @endpoint(PedidoEnvio)
+    def amigo_enviar(self, dados: PedidoEnvio):
+        return self._correio.iniciar(dados)
+
+    @endpoint()
+    def amigo_enviar_estado(self):
+        return self._correio.estado()
 
     # -------------------------------------------------------------- janela
     @endpoint()

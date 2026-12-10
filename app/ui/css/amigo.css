@@ -1,0 +1,125 @@
+/* ================= AMIGO SECRETO ================= */
+.tela-amigo .listas-grade { grid-template-columns: 290px 1fr; }
+.selo.aviso { background: #FFF4E0; color: #8a5a00; border-color: #F2D9A6; }
+.selo.erro { background: var(--perigo-suave); color: var(--perigo); border-color: #f0c7c3; }
+.detalhe-acoes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* formulário de cadastro: nome, setor, e-mail */
+.adicionar.amigo { grid-template-columns: 1.3fr 1fr 1.3fr auto; }
+
+/* avisos dentro do cartão */
+.faixa-aviso { display: flex; gap: 12px; align-items: flex-start; margin: 0 22px 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px; color: var(--texto-2);
+  background: var(--c-primaria-suave); border: 1px solid color-mix(in srgb, var(--c-primaria) 16%, transparent); }
+.faixa-aviso .ic { width: 18px; height: 18px; color: var(--c-primaria); flex: none; margin-top: 1px; }
+.faixa-aviso b { color: var(--texto); }
+.faixa-aviso.ouro { background: #FBF4E1; border-color: #EFDDAA; }
+.faixa-aviso.ouro .ic { color: #9a7316; }
+.faixa-aviso.perigo { background: var(--perigo-suave); border-color: #f0c7c3; }
+.faixa-aviso.perigo .ic { color: var(--perigo); }
+
+/* andamento do envio de e-mails */
+.envio { margin: 0 22px 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--borda); background: var(--superficie-2); display: grid; gap: 10px; }
+.envio-topo { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.envio-topo b { font-weight: 600; }
+.envio-trilho { height: 8px; border-radius: 8px; background: #e9e2e5; overflow: hidden; }
+.envio-trilho i { display: block; height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, var(--c-primaria), var(--c-acento)); transition: width .35s var(--ease-saida); }
+.envio.ok { background: var(--sucesso-suave); border-color: #c4e3d3; }
+.envio.falha { background: var(--perigo-suave); border-color: #f0c7c3; }
+.envio ul { margin: 0; padding-left: 18px; color: var(--texto-2); font-size: 12.5px; display: grid; gap: 3px; max-height: 120px; overflow: auto; }
+
+/* tabela do resultado */
+.tabela.resultado td, .tabela.resultado th { padding-left: 10px; padding-right: 10px; }
+.tabela .nome-col { min-width: 150px; }
+.tabela .nome-col b { font-weight: 600; }
+.tabela.resultado td.mudo, .tabela.resultado th:nth-child(2) { min-width: 96px; }
+.tabela .email-col { max-width: 190px; }
+.tabela .email-col > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-envio { display: flex; align-items: center; gap: 5px; font-size: 11.5px; margin-top: 2px; color: var(--texto-3); }
+.status-envio.ok { color: var(--sucesso); }
+.status-envio.erro { color: var(--perigo); white-space: normal; }
+.status-envio .ic { width: 12px; height: 12px; flex: none; }
+.col-amigo { width: 215px; min-width: 215px; }
+.tabela.resultado .acoes-linha > * { opacity: .55; }
+.tabela.resultado tr:hover .acoes-linha > *, .tabela.resultado tr.revelada .acoes-linha > * { opacity: 1; }
+.tabela tr.revelada td { background: #fffaf0; }
+
+/* o olhinho cortado: resultado escondido até clicar */
+.olhinho {
+  display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 14px 0 10px; border-radius: 10px; cursor: pointer;
+  border: 1px dashed var(--borda-forte); background: var(--superficie-2); color: var(--texto-3); font-weight: 600; font-size: 12.5px;
+  transition: border-color .15s, color .15s, background .15s, transform .12s;
+}
+.olhinho .ic { width: 19px; height: 19px; }
+.olhinho .pontos { letter-spacing: .18em; font-size: 12px; color: #c4bbbe; }
+.olhinho:hover { border-style: solid; border-color: var(--c-primaria); color: var(--c-primaria); background: var(--c-primaria-suave); }
+.olhinho:active { transform: scale(.98); }
+.olhinho:focus-visible { outline: none; box-shadow: var(--anel-foco); }
+
+.revelado {
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px 6px; border-radius: 12px; overflow: hidden;
+  background: linear-gradient(135deg, #fff8e1, #f6e6b4); border: 1px solid #EFDDAA; box-shadow: 0 6px 18px -10px rgb(201 162 74 / .9);
+  animation: revela .45s var(--ease-mola) both;
+}
+.revelado .btn-icone { color: #9a7316; flex: none; }
+.revelado .btn-icone:hover { background: rgb(154 115 22 / .12); color: #6e5010; }
+.rev-texto { min-width: 0; display: grid; line-height: 1.25; }
+.rev-texto small { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #8a6a1c; font-weight: 600; }
+.rev-texto b { font-family: var(--fonte-display); font-size: 15.5px; font-weight: 600; color: var(--c-primaria); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rev-texto span { font-size: 12px; color: #6f5a2a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rev-barra { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--c-primaria); transform-origin: left; animation: esvazia var(--dur, 12s) linear forwards; opacity: .75; }
+@keyframes revela { from { opacity: 0; transform: scale(.94) translateY(4px); filter: blur(4px); } }
+@keyframes esvazia { to { transform: scaleX(0); } }
+
+/* ---------- animação do sorteio ---------- */
+.sorteando {
+  position: fixed; inset: 0; z-index: 600; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; color: #fff; padding: 24px;
+  background:
+    radial-gradient(70% 55% at 50% 45%, rgb(201 162 74 / .2), transparent 70%),
+    radial-gradient(90% 60% at 0% 100%, var(--c-primaria) 0%, transparent 60%),
+    radial-gradient(90% 60% at 100% 0%, var(--c-primaria-forte) 0%, transparent 60%),
+    var(--c-palco-fundo);
+  animation: aparece .3s ease both;
+}
+.sorteando.saindo { animation: some .25s ease both; }
+.sorteando::before { content: ""; position: absolute; inset: 22px; border-radius: 22px; border: 1px solid rgb(201 162 74 / .3); pointer-events: none; }
+.sorteando canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.sorteando > img { width: 170px; filter: drop-shadow(0 6px 24px rgb(0 0 0 / .5)); }
+.sorteando-rotulo { font-size: 12px; letter-spacing: .42em; text-transform: uppercase; color: var(--c-acento-claro); margin-top: 18px; }
+.sorteando-nome { min-height: 64px; display: grid; place-items: center; font-family: var(--fonte-display); font-size: clamp(28px, 4.4vw, 46px); font-weight: 600; letter-spacing: -.01em;
+  max-width: min(900px, 90vw); line-height: 1.1; }
+.sorteando-nome.cintila { background: linear-gradient(180deg, #fff6d8, var(--c-acento)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sorteando-nome .ic { width: 56px; height: 56px; color: var(--c-acento-claro); animation: pulsa .9s var(--ease-mola) both; }
+.sorteando-texto { color: rgb(255 255 255 / .7); font-size: 15px; min-height: 24px; }
+.sorteando .btn { margin-top: 10px; min-width: 240px; position: relative; z-index: 3; animation: aparece .5s ease both; }
+@keyframes pulsa { from { transform: scale(.2) rotate(-20deg); opacity: 0; } }
+
+/* ---------- janela de e-mail ---------- */
+.predefinicoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.predefinicoes small { color: var(--texto-3); margin-right: 2px; }
+.predef-chip { height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--borda-forte); background: var(--superficie); font-size: 12px; font-weight: 600; color: var(--texto-2); cursor: pointer; }
+.predef-chip:hover { border-color: var(--c-primaria); color: var(--c-primaria); }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.tres { display: grid; grid-template-columns: 1.4fr .8fr 1fr; gap: 14px; }
+.teste-email { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; padding-top: 14px; border-top: 1px solid var(--borda); }
+.teste-email .btn { height: 42px; }
+.resultado-teste { font-size: 12.5px; min-height: 18px; }
+.resultado-teste.ok { color: var(--sucesso); }
+.resultado-teste.erro { color: var(--perigo); }
+.nota { font-size: 12.5px; color: var(--texto-2); display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--superficie-2); border: 1px solid var(--borda); }
+.nota b { color: var(--texto); }
+
+@media (prefers-reduced-motion: reduce) {
+  .revelado, .sorteando-nome .ic { animation: none; }
+}
+
+/* Feedback do envio na própria linha */
+.mini-gira { display: inline-block; width: 13px; height: 13px; flex: none; border-radius: 50%; border: 2px solid var(--c-primaria-suave); border-top-color: var(--c-primaria); animation: gira .8s linear infinite; }
+.btn-icone .mini-gira { width: 16px; height: 16px; }
+.status-envio.enviando { color: var(--c-primaria); font-weight: 600; }
+.tabela tr.enviando td { background: var(--c-primaria-suave); }
+.tabela.resultado tr.enviando .acoes-linha > * { opacity: 1; }
+.tabela tr.envio-ok td { animation: pisca-ok 3s ease; }
+.tabela tr.envio-erro td { animation: pisca-erro 3s ease; }
+@keyframes pisca-ok { 0%, 55% { background: #d7f0e2; box-shadow: inset 0 0 0 9999px transparent; } 100% { background: transparent; } }
+@keyframes pisca-erro { 0%, 55% { background: #f9d9d5; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .mini-gira { animation-duration: 2s; } }

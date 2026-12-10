@@ -1,10 +1,11 @@
 """Modelos de domínio (saída) e contratos de entrada validados (pydantic)."""
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ErroNegocio(Exception):
@@ -59,6 +60,35 @@ class Sorteio:
     ganhadores: list[Ganhador] = field(default_factory=list)
     # Amostra de nomes para a animação da roleta (não é gravada).
     roleta: list[dict[str, Any]] = field(default_factory=list)
+
+
+@dataclass(slots=True)
+class AmigoParticipante:
+    """Pessoa do amigo secreto. Nunca carrega quem ela tirou: isso só sai por ``revelar``."""
+
+    id: int
+    grupo_id: int
+    nome: str
+    setor: str
+    email: str
+    email_enviado_em: str | None = None
+    email_erro: str = ""
+
+
+@dataclass(slots=True)
+class AmigoGrupo:
+    id: int
+    nome: str
+    descricao: str
+    mensagem: str
+    evitar_troca_direta: bool
+    criado_em: str
+    atualizado_em: str
+    sorteado_em: str | None = None
+    total: int = 0
+    sem_email: int = 0
+    enviados: int = 0
+    participantes: list[AmigoParticipante] = field(default_factory=list)
 
 
 def para_json(obj: Any) -> Any:
@@ -120,3 +150,105 @@ class AjustesTema(Entrada):
     temas_por_mes: dict[str, str] = Field(default_factory=dict)
     contagem_segundos: int = Field(default=10, ge=3, le=30)
     som: bool = True
+
+
+# ---------------------------------------------------------- amigo secreto
+_EMAIL = re.compile(r"^[^@\s,;<>()\[\]\\\"]+@[^@\s,;<>()\[\]\\\"]+\.[^@\s,;<>()\[\]\\\"]+$")
+
+
+def email_valido(texto: str) -> bool:
+    return len(texto) <= 254 and _EMAIL.fullmatch(texto) is not None
+
+
+def _checar_email(valor: str, obrigatorio: bool = False) -> str:
+    valor = valor.strip()
+    if not valor:
+        if obrigatorio:
+            raise ValueError("informe o e-mail.")
+        return ""
+    if not email_valido(valor):
+        raise ValueError("endereço inválido (ex.: nome@empresa.com.br).")
+    return valor
+
+
+class NovoGrupoAmigo(Entrada):
+    nome: str = Field(min_length=1, max_length=80)
+    descricao: str = Field(default="", max_length=300)
+    mensagem: str = Field(default="", max_length=800)
+    evitar_troca_direta: bool = True
+
+
+class EdicaoGrupoAmigo(NovoGrupoAmigo):
+    id: int
+
+
+class NovoAmigo(Entrada):
+    grupo_id: int
+    nome: str = Field(min_length=1, max_length=120)
+    setor: str = Field(default="", max_length=120)
+    email: str = Field(default="", max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        return _checar_email(v)
+
+
+class EdicaoAmigo(Entrada):
+    id: int
+    nome: str = Field(min_length=1, max_length=120)
+    setor: str = Field(default="", max_length=120)
+    email: str = Field(default="", max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _email(cls, v: str) -> str:
+        return _checar_email(v)
+
+
+class LoteAmigos(Entrada):
+    grupo_id: int
+    texto: str = Field(min_length=1, max_length=500_000)
+
+
+class ConfigEmail(Entrada):
+    servidor: str = Field(min_length=1, max_length=200)
+    porta: int = Field(default=587, ge=1, le=65535)
+    seguranca: Literal["ssl", "starttls", "nenhuma"] = "starttls"
+    usuario: str = Field(default="", max_length=200)
+    # Vazia = manter a senha já guardada no Windows.
+    senha: str = Field(default="", max_length=500, repr=False)
+    remetente_email: str = Field(max_length=254)
+    remetente_nome: str = Field(default="Azevedo Contábil", max_length=80)
+
+    @field_validator("servidor")
+    @classmethod
+    def _servidor(cls, v: str) -> str:
+        if re.search(r"[\s/\\:]", v):
+            raise ValueError("informe só o endereço do servidor (ex.: smtp.empresa.com.br).")
+        return v
+
+    @field_validator("remetente_email")
+    @classmethod
+    def _remetente(cls, v: str) -> str:
+        return _checar_email(v, obrigatorio=True)
+
+    @field_validator("remetente_nome")
+    @classmethod
+    def _nome(cls, v: str) -> str:
+        return re.sub(r"[\r\n]+", " ", v).strip()
+
+
+class PedidoTesteEmail(Entrada):
+    destino: str = Field(max_length=254)
+
+    @field_validator("destino")
+    @classmethod
+    def _destino(cls, v: str) -> str:
+        return _checar_email(v, obrigatorio=True)
+
+
+class PedidoEnvio(Entrada):
+    grupo_id: int
+    participante_ids: list[int] | None = None
+    somente_pendentes: bool = True

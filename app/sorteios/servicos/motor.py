@@ -48,6 +48,38 @@ def _indice(semente: bytes, posicao: int, limite: int) -> int:
         tentativa += 1
 
 
+def impressao_do_grupo(ids: Sequence[int], evitar_troca_direta: bool) -> str:
+    """Resumo SHA-256 de quem participa (pelos ids, assim corrigir um nome não invalida) e da regra usada."""
+    conteudo = "\n".join(str(i) for i in sorted(ids)) + f"\nevitar_troca_direta={int(evitar_troca_direta)}"
+    return hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
+
+
+def sortear_amigos(quantidade: int, semente_hex: str, evitar_troca_direta: bool = True) -> list[int]:
+    """Amigo secreto: devolve ``p`` onde ``p[i]`` é o índice de quem a pessoa ``i`` tirou.
+
+    É uma permutação sem pontos fixos (ninguém tira a si mesmo), logo todos dão
+    e recebem exatamente um presente: ninguém repete e ninguém sobra. Com
+    ``evitar_troca_direta`` também não há duplas em que A tira B e B tira A.
+    O resultado é uniforme entre todas as permutações válidas (amostragem por
+    rejeição) e determinístico a partir da semente, como o sorteio comum.
+    """
+    if quantidade < 3:
+        raise ValueError("amigo secreto precisa de pelo menos 3 pessoas")
+    semente = bytes.fromhex(semente_hex)
+    for tentativa in range(100_000):
+        sub = hmac.new(semente, f"amigo:{tentativa}".encode(), hashlib.sha256).digest()
+        perm = list(range(quantidade))
+        for i in range(quantidade - 1):
+            j = i + _indice(sub, i, quantidade - i)
+            perm[i], perm[j] = perm[j], perm[i]
+        if any(perm[i] == i for i in range(quantidade)):
+            continue
+        if evitar_troca_direta and any(perm[perm[i]] == i for i in range(quantidade)):
+            continue
+        return perm
+    raise RuntimeError("não foi possível sortear")  # probabilidade praticamente nula
+
+
 def escolher(itens: Sequence[T], semente_hex: str, quantidade: int) -> list[T]:
     """Escolhe ``quantidade`` itens distintos, em ordem de sorteio."""
     if quantidade < 1:

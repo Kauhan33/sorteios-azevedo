@@ -9,7 +9,7 @@ import json
 import sqlite3
 from typing import Any
 
-from ..dominio.modelos import Ganhador, Lista, Participante, Sorteio
+from ..dominio.modelos import AmigoGrupo, AmigoParticipante, Ganhador, Lista, Participante, Sorteio
 from .banco import agora
 
 Con = sqlite3.Connection
@@ -222,3 +222,148 @@ class Ajustes:
             "INSERT INTO ajuste (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
             [(k, json.dumps(v, ensure_ascii=False)) for k, v in valores.items()],
         )
+
+
+# ------------------------------------------------------------ amigo secreto
+_COLUNAS_AMIGO = "id, grupo_id, nome, setor, email, email_enviado_em, email_erro"
+
+
+class AmigoGrupos:
+    @staticmethod
+    def _grupo(r: sqlite3.Row) -> AmigoGrupo:
+        d = {k: r[k] for k in ("id", "nome", "descricao", "mensagem", "criado_em", "atualizado_em", "sorteado_em",
+                               "total", "sem_email", "enviados")}
+        return AmigoGrupo(**d, evitar_troca_direta=bool(r["evitar_troca_direta"]))
+
+    _SELECT = """
+        SELECT g.id, g.nome, g.descricao, g.mensagem, g.evitar_troca_direta, g.criado_em, g.atualizado_em, g.sorteado_em,
+               (SELECT COUNT(*) FROM amigo_participante p WHERE p.grupo_id = g.id) AS total,
+               (SELECT COUNT(*) FROM amigo_participante p WHERE p.grupo_id = g.id AND p.email = '') AS sem_email,
+               (SELECT COUNT(*) FROM amigo_participante p WHERE p.grupo_id = g.id AND p.email_enviado_em IS NOT NULL) AS enviados
+          FROM amigo_grupo g"""
+
+    @staticmethod
+    def todos(con: Con) -> list[AmigoGrupo]:
+        linhas = con.execute(f"{AmigoGrupos._SELECT} ORDER BY g.atualizado_em DESC").fetchall()
+        return [AmigoGrupos._grupo(r) for r in linhas]
+
+    @staticmethod
+    def por_id(con: Con, grupo_id: int) -> AmigoGrupo | None:
+        r = con.execute(f"{AmigoGrupos._SELECT} WHERE g.id = ?", (grupo_id,)).fetchone()
+        return AmigoGrupos._grupo(r) if r else None
+
+    @staticmethod
+    def inserir(con: Con, nome: str, descricao: str, mensagem: str, evitar_troca_direta: bool) -> int:
+        t = agora()
+        cur = con.execute(
+            """INSERT INTO amigo_grupo (nome, descricao, mensagem, evitar_troca_direta, criado_em, atualizado_em)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (nome, descricao, mensagem, int(evitar_troca_direta), t, t),
+        )
+        return int(cur.lastrowid)
+
+    @staticmethod
+    def atualizar(con: Con, grupo_id: int, nome: str, descricao: str, mensagem: str, evitar_troca_direta: bool) -> None:
+        con.execute(
+            """UPDATE amigo_grupo SET nome = ?, descricao = ?, mensagem = ?, evitar_troca_direta = ?, atualizado_em = ?
+                WHERE id = ?""",
+            (nome, descricao, mensagem, int(evitar_troca_direta), agora(), grupo_id),
+        )
+
+    @staticmethod
+    def tocar(con: Con, grupo_id: int) -> None:
+        con.execute("UPDATE amigo_grupo SET atualizado_em = ? WHERE id = ?", (agora(), grupo_id))
+
+    @staticmethod
+    def excluir(con: Con, grupo_id: int) -> None:
+        con.execute("DELETE FROM amigo_grupo WHERE id = ?", (grupo_id,))
+
+    @staticmethod
+    def auditoria(con: Con, grupo_id: int) -> tuple[str | None, str | None]:
+        r = con.execute("SELECT semente, impressao FROM amigo_grupo WHERE id = ?", (grupo_id,)).fetchone()
+        return (r["semente"], r["impressao"]) if r else (None, None)
+
+    @staticmethod
+    def gravar_sorteio(con: Con, grupo_id: int, semente: str, impressao: str, evitar_troca_direta: bool) -> None:
+        t = agora()
+        con.execute(
+            """UPDATE amigo_grupo SET sorteado_em = ?, semente = ?, impressao = ?, evitar_troca_direta = ?, atualizado_em = ?
+                WHERE id = ?""",
+            (t, semente, impressao, int(evitar_troca_direta), t, grupo_id),
+        )
+
+    @staticmethod
+    def limpar_sorteio(con: Con, grupo_id: int) -> None:
+        con.execute(
+            "UPDATE amigo_grupo SET sorteado_em = NULL, semente = NULL, impressao = NULL, atualizado_em = ? WHERE id = ?",
+            (agora(), grupo_id),
+        )
+        con.execute(
+            """UPDATE amigo_participante SET tirou_id = NULL, email_enviado_em = NULL, email_erro = ''
+                WHERE grupo_id = ?""",
+            (grupo_id,),
+        )
+
+
+class AmigoParticipantes:
+    @staticmethod
+    def do_grupo(con: Con, grupo_id: int) -> list[AmigoParticipante]:
+        linhas = con.execute(
+            f"SELECT {_COLUNAS_AMIGO} FROM amigo_participante WHERE grupo_id = ? ORDER BY nome COLLATE NOCASE, id",
+            (grupo_id,),
+        ).fetchall()
+        return [AmigoParticipante(**dict(r)) for r in linhas]
+
+    @staticmethod
+    def por_id(con: Con, participante_id: int) -> AmigoParticipante | None:
+        r = con.execute(f"SELECT {_COLUNAS_AMIGO} FROM amigo_participante WHERE id = ?", (participante_id,)).fetchone()
+        return AmigoParticipante(**dict(r)) if r else None
+
+    @staticmethod
+    def inserir(con: Con, grupo_id: int, nome: str, setor: str, email: str) -> int:
+        cur = con.execute(
+            "INSERT INTO amigo_participante (grupo_id, nome, setor, email, criado_em) VALUES (?, ?, ?, ?, ?)",
+            (grupo_id, nome, setor, email, agora()),
+        )
+        return int(cur.lastrowid)
+
+    @staticmethod
+    def atualizar(con: Con, participante_id: int, nome: str, setor: str, email: str, email_mudou: bool) -> None:
+        # Mudou o e-mail: o envio anterior não vale mais para o novo endereço.
+        con.execute(
+            """UPDATE amigo_participante
+                  SET nome = ?, setor = ?, email = ?,
+                      email_enviado_em = CASE WHEN ? THEN NULL ELSE email_enviado_em END,
+                      email_erro = CASE WHEN ? THEN '' ELSE email_erro END
+                WHERE id = ?""",
+            (nome, setor, email, int(email_mudou), int(email_mudou), participante_id),
+        )
+
+    @staticmethod
+    def excluir(con: Con, participante_id: int) -> None:
+        con.execute("DELETE FROM amigo_participante WHERE id = ?", (participante_id,))
+
+    @staticmethod
+    def ids_ordenados(con: Con, grupo_id: int) -> list[tuple[int, str]]:
+        """(id, nome) em ordem de cadastro: base estável do sorteio e da verificação."""
+        linhas = con.execute("SELECT id, nome FROM amigo_participante WHERE grupo_id = ? ORDER BY id", (grupo_id,)).fetchall()
+        return [(r["id"], r["nome"]) for r in linhas]
+
+    @staticmethod
+    def gravar_pares(con: Con, pares: list[tuple[int, int]]) -> None:
+        """pares = [(quem_tirou, quem_foi_tirado)]"""
+        con.executemany("UPDATE amigo_participante SET tirou_id = ? WHERE id = ?", [(alvo, doador) for doador, alvo in pares])
+
+    @staticmethod
+    def pares(con: Con, grupo_id: int) -> dict[int, int | None]:
+        linhas = con.execute("SELECT id, tirou_id FROM amigo_participante WHERE grupo_id = ?", (grupo_id,)).fetchall()
+        return {r["id"]: r["tirou_id"] for r in linhas}
+
+    @staticmethod
+    def marcar_envio(con: Con, participante_id: int, erro: str | None) -> None:
+        if erro is None:
+            con.execute(
+                "UPDATE amigo_participante SET email_enviado_em = ?, email_erro = '' WHERE id = ?", (agora(), participante_id)
+            )
+        else:
+            con.execute("UPDATE amigo_participante SET email_erro = ? WHERE id = ?", (erro[:300], participante_id))

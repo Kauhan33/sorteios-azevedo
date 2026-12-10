@@ -66,6 +66,35 @@ MIGRACOES: list[str] = [
         valor TEXT NOT NULL
     );
     """,
+    # v2 — amigo secreto
+    """
+    CREATE TABLE amigo_grupo (
+        id                  INTEGER PRIMARY KEY,
+        nome                TEXT NOT NULL,
+        descricao           TEXT NOT NULL DEFAULT '',
+        mensagem            TEXT NOT NULL DEFAULT '',
+        evitar_troca_direta INTEGER NOT NULL DEFAULT 1,
+        criado_em           TEXT NOT NULL,
+        atualizado_em       TEXT NOT NULL,
+        sorteado_em         TEXT,
+        semente             TEXT,
+        impressao           TEXT
+    );
+    CREATE UNIQUE INDEX ux_amigo_grupo_nome ON amigo_grupo (nome COLLATE NOCASE);
+
+    CREATE TABLE amigo_participante (
+        id               INTEGER PRIMARY KEY,
+        grupo_id         INTEGER NOT NULL REFERENCES amigo_grupo (id) ON DELETE CASCADE,
+        nome             TEXT NOT NULL,
+        setor            TEXT NOT NULL DEFAULT '',
+        email            TEXT NOT NULL DEFAULT '',
+        tirou_id         INTEGER REFERENCES amigo_participante (id) ON DELETE SET NULL,
+        email_enviado_em TEXT,
+        email_erro       TEXT NOT NULL DEFAULT '',
+        criado_em        TEXT NOT NULL
+    );
+    CREATE INDEX ix_amigo_participante_grupo ON amigo_participante (grupo_id);
+    """,
 ]
 
 

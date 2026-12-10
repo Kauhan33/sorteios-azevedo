@@ -11,7 +11,8 @@ from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from ..dominio.modelos import ErroNegocio, Lista, Sorteio
+from ..dominio.modelos import ErroNegocio, Lista, Sorteio, email_valido
+from .amigo import LinhaAmigo
 from .listas import LinhaEntrada
 
 BORDO = "7A1232"
@@ -22,6 +23,11 @@ _CHAVES = {
     "numero": {"numero", "n", "no", "num", "nº", "n°", "#", "cupom", "senha"},
     "nome": {"nome", "participante", "colaborador", "cliente", "pessoa", "nome completo"},
     "detalhe": {"detalhe", "setor", "empresa", "departamento", "cargo", "area", "observacao", "obs"},
+}
+_CHAVES_AMIGO = {
+    "nome": _CHAVES["nome"] | {"funcionario", "nome do colaborador", "nome do participante"},
+    "setor": {"setor", "departamento", "area", "equipe", "empresa", "cargo", "unidade"},
+    "email": {"email", "e-mail", "e mail", "mail", "correio", "email corporativo", "endereco de email", "endereco de e-mail"},
 }
 
 
@@ -87,6 +93,36 @@ def ler_participantes(caminho: str | Path) -> list[LinhaEntrada | str]:
         saida.append(
             LinhaEntrada(nome=nome[:120], detalhe=celula(linha, "detalhe")[:120], numero=_numero(celula(linha, "numero")))
         )
+    return saida
+
+
+def ler_amigos(caminho: str | Path) -> list[LinhaAmigo | str]:
+    """Planilha do amigo secreto: colunas Nome, Setor e E-mail (cabeçalho detectado).
+    Sem cabeçalho: a coluna que tem ``@`` é o e-mail, a 1ª é o nome e a seguinte o setor."""
+    linhas = [l for l in _linhas_do_arquivo(Path(caminho)) if any(c for c in l)]
+    if not linhas:
+        raise ErroNegocio("A planilha está vazia.")
+    cab = [_normaliza(c) for c in linhas[0]]
+    mapa = {campo: next((i for i, c in enumerate(cab) if c in nomes), None) for campo, nomes in _CHAVES_AMIGO.items()}
+    if mapa["nome"] is not None:
+        corpo = linhas[1:]
+    else:
+        corpo = linhas
+        col_email = next((i for i in range(max(len(l) for l in corpo)) if any("@" in (l[i] if i < len(l) else "") for l in corpo)), None)
+        resto = [i for i in range(max(len(l) for l in corpo)) if i != col_email]
+        mapa = {"nome": resto[0] if resto else 0, "setor": resto[1] if len(resto) > 1 else None, "email": col_email}
+
+    def celula(linha: list[str], campo: str) -> str:
+        i = mapa[campo]
+        return linha[i].strip() if i is not None and i < len(linha) else ""
+
+    saida: list[LinhaAmigo | str] = []
+    for linha in corpo:
+        nome, email = celula(linha, "nome"), celula(linha, "email")
+        if not nome or (email and not email_valido(email)):
+            saida.append(" | ".join(c for c in linha if c))
+            continue
+        saida.append(LinhaAmigo(nome=nome[:120], setor=celula(linha, "setor")[:120], email=email))
     return saida
 
 

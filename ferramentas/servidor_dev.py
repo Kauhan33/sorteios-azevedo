@@ -20,9 +20,12 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / "app"))
 
 from sorteios.config import carregar  # noqa: E402
-from sorteios.dominio.modelos import LoteParticipantes, NovaLista  # noqa: E402
+from sorteios.dominio.modelos import LoteAmigos, LoteParticipantes, NovaLista, NovoGrupoAmigo  # noqa: E402
 from sorteios.infra.banco import Banco  # noqa: E402
+from sorteios.infra.segredos import CofreEmMemoria  # noqa: E402
 from sorteios.ponte.api import Api  # noqa: E402
+from sorteios.servicos.amigo import ServicoAmigo  # noqa: E402
+from sorteios.servicos.correio import ServicoCorreio  # noqa: E402
 from sorteios.servicos.listas import ServicoListas  # noqa: E402
 from sorteios.servicos.sorteios import ServicoSorteios  # noqa: E402
 from sorteios.servicos.temas import ServicoTemas  # noqa: E402
@@ -74,11 +77,22 @@ def main() -> None:
     cfg = carregar()
     banco = Banco(cfg.banco)
     listas = ServicoListas(banco)
-    api = Api(cfg, listas, ServicoSorteios(banco), ServicoTemas(cfg.temas, banco))
+    amigo = ServicoAmigo(banco)
+    # Senha só em memória: o servidor de desenvolvimento nunca toca no cofre do Windows.
+    correio = ServicoCorreio(banco, amigo, CofreEmMemoria(), logo=cfg.ui / "assets" / "logo-branca.png")
+    api = Api(cfg, listas, ServicoSorteios(banco), ServicoTemas(cfg.temas, banco), amigo, correio)
     api._vincular(_JanelaFalsa())
     if args.demo and not listas.listar():
         lst = listas.criar(NovaLista(nome="Confraternização 2026", descricao="Equipe Azevedo"))
         listas.adicionar_lote(LoteParticipantes(lista_id=lst.id, texto=NOMES))
+    if args.demo and not amigo.grupos():
+        g = amigo.criar(NovoGrupoAmigo(nome="Amigo Secreto de Natal 2026", descricao="Equipe Azevedo",
+                                       mensagem="Valor sugerido: R$ 50,00.\n\nTroca dos presentes na confraternização, dia 18/12."))
+        linhas = []
+        for i, l in enumerate(NOMES.splitlines()[:14]):
+            nome, setor = (x.strip() for x in l.split(";"))
+            linhas.append(f"{nome}; {setor}; " + (f"pessoa{i + 1}@exemplo.test" if i != 5 else ""))
+        amigo.adicionar_lote(LoteAmigos(grupo_id=g.id, texto="\n".join(linhas)))
 
     class Manipulador(SimpleHTTPRequestHandler):
         def log_message(self, *a):
