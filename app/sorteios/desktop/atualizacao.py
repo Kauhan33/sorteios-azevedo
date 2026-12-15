@@ -1,4 +1,5 @@
 """Atualização do app a partir do GitHub (para a instalação que roda direto da pasta do projeto, com git).
+A versão instalada (.exe), que não usa Git, é atualizada por ``atualizacao_instalador``.
 
 Fluxo: `git fetch` → confere se dá para avançar sem perder nada → `git merge --ff-only` → reinstala
 dependências só se o requirements.txt mudou → reinicia o app. Os dados (banco, temas, cache) ficam fora do
@@ -83,8 +84,7 @@ class Atualizador:
     # ------------------------------------------------------------ situação
     def suportado(self) -> tuple[bool, str]:
         if CONGELADO:
-            return False, ("Esta é a versão instalada (.exe). A atualização automática funciona só na pasta do projeto; "
-                           "para atualizar esta instalação, gere e rode o instalador novo.")
+            return False, "Esta é a versão instalada (.exe): ela se atualiza pelo instalador da última release do GitHub."
         if not (self.raiz / ".git").exists():
             return False, "Esta pasta não é uma cópia do projeto no Git, então não há de onde atualizar."
         if not _achar_git():
@@ -189,5 +189,11 @@ class Atualizador:
         )
 
 
-def criar(raiz: Path) -> Atualizador:
+def criar(raiz: Path):
+    """Versão instalada (.exe): baixa o instalador novo da release. Pasta do projeto: usa o Git."""
+    if CONGELADO:
+        from .atualizacao_instalador import AtualizadorInstalador
+        from .. import __version__
+
+        return AtualizadorInstalador(versao_atual=__version__, pid=os.getpid())
     return Atualizador(raiz=raiz, python=Path(sys.executable), pid=os.getpid())

@@ -87,9 +87,12 @@ async function executarAtualizacao(alvo) {
     const v = await api.atualizacao_verificar();
     if (!v.suportado) return passo(html`${icone('info')}<span>${v.motivo}</span>`, 'aviso');
     if (!v.atrasado) {
-      return passo(html`${icone('ok')}<span><b>Você já está na versão mais recente.</b><small>Versão ${v.atual.commit} · ${v.atual.data} — ${v.atual.titulo}</small></span>`, 'ok');
+      return passo(html`${icone('ok')}<span><b>Você já está na versão mais recente.</b><small>${[`Versão ${v.atual.commit}`, v.atual.data, v.atual.titulo].filter(Boolean).join(' · ')}</small></span>`, 'ok');
     }
-    render(alvo, html`<div class="atz-linha"><i class="mini-gira"></i><span><b>Baixando ${v.atrasado === 1 ? '1 atualização' : `${v.atrasado} atualizações`}…</b>
+    const titulo = v.modo === 'instalador'
+      ? `Baixando a versão ${v.mais_recente} (${String(v.tamanho_mb).replace('.', ',')} MB)…`
+      : `Baixando ${v.atrasado === 1 ? '1 atualização' : `${v.atrasado} atualizações`}…`;
+    render(alvo, html`<div class="atz-linha"><i class="mini-gira"></i><span><b>${titulo}</b>
       <ul>${v.novidades.slice(0, 6).map((n) => html`<li>${n}</li>`)}</ul></span></div>`);
     const r = await api.atualizacao_aplicar();
     if (!r.atualizou) return passo(html`${icone('ok')}<span><b>Você já está na versão mais recente.</b></span>`, 'ok');

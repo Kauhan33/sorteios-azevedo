@@ -469,7 +469,10 @@ class Api:
         except ErroAtualizacao as e:
             raise ErroNegocio(str(e)) from None
         if r["reiniciar"]:
-            self._atualizador.reiniciar()
+            try:
+                self._atualizador.reiniciar()
+            except ErroAtualizacao as e:
+                raise ErroNegocio(str(e)) from None
             threading.Timer(2.0, lambda: self._janela.destroy()).start()  # dá tempo da tela mostrar o aviso
         return r
 

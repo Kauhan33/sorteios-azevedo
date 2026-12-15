@@ -30,14 +30,21 @@ Este é o modo de desenvolvimento (roda com o Python da `.venv` desta pasta).
    (menu Iniciar e, se marcado, Área de Trabalho) e registra o app em **Configurações → Aplicativos instalados**.
    Precisa do WebView2 (já vem no Windows 11 e na maioria dos Windows 10); se faltar, o instalador avisa e abre o download.
 
-- **Atualizar (pasta do projeto, com Git):** botão **Atualizar app** no rodapé do menu. Um clique busca a versão mais nova
-  no GitHub, aplica e reinicia o app sozinho. Só avança se não houver nada seu sem salvar na pasta (`git status` limpo) e
-  nada por enviar (`git push` em dia); senão avisa e não mexe em nada. Se o `requirements.txt` mudou, instala as
-  dependências antes (e desfaz tudo se falhar). Dados, banco e temas não são tocados. Precisa do Git instalado e logado no
-  GitHub neste computador (repositório privado). **A versão instalada (.exe) não atualiza por esse botão**: para ela, gere o
-  instalador novo.
-- **Atualizar:** gere o instalador da versão nova (mude `__version__` em `app/sorteios/__init__.py`) e rode-o por cima.
-  Listas e histórico são mantidos.
+- **Atualizar a versão instalada (sem Git, sem login):** botão **Atualizar app** no rodapé do menu. Um clique consulta a
+  última *release* pública do GitHub; se houver versão maior que a em uso, baixa o instalador novo, confere o tamanho e o
+  SHA-256 (o app só aceita download por HTTPS e de servidores do GitHub; arquivo que não confere é descartado), fecha, troca
+  o programa em segundos (atalhos mantidos, **listas e histórico intocados**) e abre de novo sozinho. Só funciona a partir da
+  versão **1.2.0**: quem tem uma versão mais antiga instala a 1.2.0 uma vez, à mão, e dali em diante atualiza pelo botão.
+  Não atualiza durante um envio de e-mails. Se algo falhar no meio, o instalador avisa e deixa o arquivo baixado para rodar à mão.
+- **Publicar uma versão nova (quem desenvolve):** 1) mude `__version__` em `app/sorteios/__init__.py`; 2) rode os testes;
+  3) `.venv\Scripts\python.exe ferramentas\gerar_instalador.py`; 4) faça commit e push; 5)
+  `.venv\Scripts\python.exe ferramentas\publicar_release.py` (mostra o plano) e depois com `--publicar`. A release vira a
+  "última versão" que o botão consulta. As notas (títulos dos commits, ou `--notas "- item"`) aparecem na tela de atualização.
+- **Atualizar a pasta do projeto (com Git):** o mesmo botão, quando o app roda pela pasta do projeto: busca o `main` do
+  GitHub, aplica e reinicia. Só avança se não houver nada seu sem salvar (`git status` limpo) e nada por enviar (`git push`
+  em dia); senão avisa e não mexe em nada. Se o `requirements.txt` mudou, instala as dependências antes (e desfaz tudo se
+  falhar). Precisa do Git instalado; o repositório é **público** (desde 15/12/2026), então não precisa de login.
+- **Instalar à mão por cima:** rode o instalador da versão nova. Listas e histórico são mantidos.
 - **Desinstalar:** Configurações → Aplicativos instalados → Sorteios Azevedo → Desinstalar. Remove programa e
   atalhos; os dados **ficam** (reinstalando, tudo volta).
 - **Dados na versão instalada:** `%LOCALAPPDATA%\SorteiosAzevedo` (`dados\sorteios.db`, `dados\logs`,

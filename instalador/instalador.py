@@ -16,6 +16,7 @@ import os
 import shutil
 import sys
 import threading
+import time
 import zipfile
 from pathlib import Path
 
@@ -79,6 +80,8 @@ class Instalador:
 
     # -------------------------------------------------------------- etapas
     def _progresso(self, pct: int, msg: str) -> None:
+        if self._janela is None:  # modo silencioso (atualização feita pelo próprio app)
+            return
         self._janela.evaluate_js(f"progresso({pct}, {json.dumps(msg)})")
 
     def _instalar(self, atalho_area: bool) -> None:
@@ -115,7 +118,48 @@ class Instalador:
         self._progresso(100, "Concluído.")
 
 
+def _esperar_app_fechar(pid: int, limite_s: int = 60) -> bool:
+    """Espera o app que pediu a atualização terminar (processo e trava de instância)."""
+    if pid:
+        h = ctypes.windll.kernel32.OpenProcess(0x100000, False, pid)  # SYNCHRONIZE
+        if h:
+            ctypes.windll.kernel32.WaitForSingleObject(h, limite_s * 1000)
+            ctypes.windll.kernel32.CloseHandle(h)
+    fim = time.monotonic() + 20
+    while inst.app_aberto():
+        if time.monotonic() > fim:
+            return False
+        time.sleep(0.3)
+    return True
+
+
+def silencioso(pid: int) -> int:
+    """Atualização feita pelo botão "Atualizar app": sem janela, mantém o atalho da Área de Trabalho e reabre o app."""
+    if not _esperar_app_fechar(pid):
+        mensagem("Não consegui atualizar: o Sorteios Azevedo continua aberto. Feche-o e rode de novo este arquivo:\n\n" + sys.executable, 0x10)
+        return 1
+    app = Instalador()
+    try:
+        app._instalar(inst.atalhos()["area"].exists())
+    except PermissionError:
+        mensagem("Não consegui atualizar: algum arquivo do programa está em uso. Feche o Sorteios Azevedo e rode de novo este arquivo:\n\n" + sys.executable, 0x10)
+        return 1
+    except Exception as e:  # noqa: BLE001 - mostrado ao usuário
+        mensagem(f"Não consegui atualizar o Sorteios Azevedo: {e}\n\nRode de novo este arquivo:\n{sys.executable}", 0x10)
+        return 1
+    os.startfile(inst.PASTA_PROGRAMA / inst.EXE)  # noqa: S606
+    return 0
+
+
 def main() -> int:
+    if "--silencioso" in sys.argv:
+        pid = 0
+        if "--aguardar-pid" in sys.argv:
+            try:
+                pid = int(sys.argv[sys.argv.index("--aguardar-pid") + 1])
+            except (IndexError, ValueError):
+                pid = 0
+        return silencioso(pid)
     if not inst.webview2_instalado():
         r = mensagem(
             "Este computador não tem o Microsoft Edge WebView2, que o Sorteios Azevedo usa para desenhar as telas.\n\n"
