@@ -206,6 +206,23 @@ class EdicaoAmigo(Entrada):
         return _checar_email(v)
 
 
+class PedidoExportarLista(Entrada):
+    lista_id: int
+    incluir_sorteios: bool = True
+
+
+class PedidoExportarGrupo(Entrada):
+    grupo_id: int
+    incluir_resultado: bool = True
+
+
+class PedidoExportarPacote(Entrada):
+    lista_ids: list[int] = Field(default_factory=list, max_length=500)
+    grupo_ids: list[int] = Field(default_factory=list, max_length=500)
+    incluir_sorteios: bool = True
+    incluir_resultado: bool = True
+
+
 class LoteAmigos(Entrada):
     grupo_id: int
     texto: str = Field(min_length=1, max_length=500_000)

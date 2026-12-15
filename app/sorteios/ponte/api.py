@@ -28,6 +28,9 @@ from ..dominio.modelos import (
     EdicaoParticipante,
     ErroNegocio,
     LoteAmigos,
+    PedidoExportarGrupo,
+    PedidoExportarLista,
+    PedidoExportarPacote,
     LoteParticipantes,
     NovaLista,
     NovoAmigo,
@@ -39,12 +42,15 @@ from ..dominio.modelos import (
     Renumeracao,
     para_json,
 )
+from ..desktop.atualizacao import Atualizador, ErroAtualizacao
 from ..servicos import planilhas
 from ..servicos.amigo import ServicoAmigo
 from ..servicos.correio import ServicoCorreio
 from ..servicos.listas import ServicoListas
 from ..servicos.sorteios import ServicoSorteios
 from ..servicos.temas import ServicoTemas
+from ..servicos import transferencia as tr
+from ..servicos.transferencia import ServicoTransferencia
 
 log = logging.getLogger(__name__)
 
@@ -108,6 +114,8 @@ class Api:
         temas: ServicoTemas,
         amigo: ServicoAmigo | None = None,
         correio: ServicoCorreio | None = None,
+        atualizador: Atualizador | None = None,
+        transferencia: ServicoTransferencia | None = None,
     ) -> None:
         self._cfg = cfg
         self._listas = listas
@@ -115,6 +123,8 @@ class Api:
         self._temas = temas
         self._amigo = amigo
         self._correio = correio
+        self._atualizador = atualizador
+        self._transferencia = transferencia
         self._janela: Any = None
         self._maximizada = True
         self._arquivos_gerados: set[str] = set()
@@ -367,6 +377,101 @@ class Api:
     @endpoint()
     def amigo_enviar_estado(self):
         return self._correio.estado()
+
+    # ------------------------------------- levar para outro computador
+    def _salvar_pacote(self, nome: str, ext: str, descricao: str, pacote: dict[str, Any]) -> dict[str, str] | None:
+        caminho = self._dialogo(30, directory=str(self._cfg.exportacoes), save_filename=nome,
+                                file_types=(f"{descricao} (*{ext})",))
+        if not caminho:
+            return None
+        destino = Path(caminho)
+        if destino.suffix.lower() != ext:
+            destino = destino.with_name(destino.name + ext)
+        try:
+            tr.gravar(destino, pacote)
+        except PermissionError:
+            raise ErroNegocio("Não consegui gravar neste local. Escolha outra pasta.") from None
+        self._arquivos_gerados.add(str(destino))
+        return {"caminho": str(destino), "nome": destino.name}
+
+    def _abrir_pacote(self, ext: str, descricao: str) -> str | None:
+        return self._dialogo(10, directory=str(Path.home() / "Documents"), file_types=(f"{descricao} (*{ext})",))
+
+    @endpoint(PedidoExportarLista)
+    def lista_exportar_arquivo(self, dados: PedidoExportarLista):
+        pacote = self._transferencia.exportar_lista(dados.lista_id, dados.incluir_sorteios)
+        return self._salvar_pacote(tr.nome_arquivo(f"Lista {pacote['dados']['nome']}", tr.EXT_LISTA), tr.EXT_LISTA,
+                                   "Lista do Sorteios Azevedo", pacote)
+
+    @endpoint()
+    def lista_importar_arquivo(self):
+        caminho = self._abrir_pacote(tr.EXT_LISTA, "Lista do Sorteios Azevedo")
+        return self._transferencia.importar_lista(caminho) if caminho else None
+
+    @endpoint(PedidoExportarGrupo)
+    def amigo_exportar_arquivo(self, dados: PedidoExportarGrupo):
+        pacote = self._transferencia.exportar_grupo(dados.grupo_id, dados.incluir_resultado)
+        return self._salvar_pacote(tr.nome_arquivo(f"Amigo secreto {pacote['dados']['nome']}", tr.EXT_AMIGO), tr.EXT_AMIGO,
+                                   "Amigo secreto do Sorteios Azevedo", pacote)
+
+    @endpoint()
+    def amigo_importar_arquivo(self):
+        caminho = self._abrir_pacote(tr.EXT_AMIGO, "Amigo secreto do Sorteios Azevedo")
+        return self._transferencia.importar_grupo(caminho) if caminho else None
+
+    @endpoint()
+    def pacote_resumo(self):
+        return self._transferencia.resumo_para_exportar()
+
+    @endpoint(PedidoExportarPacote)
+    def pacote_exportar(self, dados: PedidoExportarPacote):
+        pacote = self._transferencia.exportar_pacote(dados.lista_ids, dados.grupo_ids, dados.incluir_sorteios, dados.incluir_resultado)
+        nome = tr.nome_arquivo("Sorteios Azevedo - dados", tr.EXT_PACOTE)
+        res = self._salvar_pacote(nome, tr.EXT_PACOTE, "Pacote do Sorteios Azevedo", pacote)
+        if res:
+            res["listas"] = len(pacote["dados"]["listas"])
+            res["grupos"] = len(pacote["dados"]["amigos"])
+        return res
+
+    @endpoint()
+    def pacote_importar(self):
+        caminho = self._abrir_pacote(tr.EXT_PACOTE, "Pacote do Sorteios Azevedo")
+        return self._transferencia.importar_pacote(caminho) if caminho else None
+
+    @endpoint()
+    def abrir_pasta_de(self, caminho: str) -> bool:
+        """Mostra no Explorer um arquivo exportado (só os que o app acabou de gravar)."""
+        p = Path(caminho)
+        if caminho not in self._arquivos_gerados or not p.is_file():
+            raise ErroNegocio("Arquivo não disponível.")
+        os.startfile(p.parent)  # noqa: S606
+        return True
+
+    # --------------------------------------------------------- atualização
+    @endpoint()
+    def atualizacao_verificar(self):
+        if not self._atualizador:
+            return {"suportado": False, "motivo": "Atualização indisponível nesta instalação."}
+        try:
+            return self._atualizador.verificar()
+        except ErroAtualizacao as e:
+            raise ErroNegocio(str(e)) from None
+
+    @endpoint()
+    def atualizacao_aplicar(self):
+        """Baixa a versão mais nova do GitHub e reinicia o app (a janela fecha e abre de novo sozinha)."""
+        if not self._atualizador:
+            raise ErroNegocio("Atualização indisponível nesta instalação.")
+        if self._correio and self._correio.estado().get("ativo"):
+            raise ErroNegocio("Há um envio de e-mails em andamento. Espere terminar para atualizar.")
+        try:
+            r = self._atualizador.aplicar()
+        except ErroAtualizacao as e:
+            raise ErroNegocio(str(e)) from None
+        if r["reiniciar"]:
+            self._atualizador.reiniciar()
+            threading.Timer(2.0, lambda: self._janela.destroy()).start()  # dá tempo da tela mostrar o aviso
+        return r
 
     # -------------------------------------------------------------- janela
     @endpoint()

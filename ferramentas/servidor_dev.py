@@ -64,6 +64,21 @@ Maria Aparecida dos Santos Albuquerque; Diretoria"""
 
 
 class _JanelaFalsa:
+    """Sem janela nativa. Para testar exportar/importar, aponte SORTEIOS_DEV_DIALOGO para uma pasta:
+    salvar grava lá; abrir devolve o arquivo mais recente dela (nunca abre diálogo de verdade)."""
+
+    def create_file_dialog(self, tipo, directory="", save_filename="", file_types=(), **kw):
+        import os
+
+        pasta = os.environ.get("SORTEIOS_DEV_DIALOGO")
+        if not pasta:
+            return None
+        base = Path(pasta)
+        if int(tipo) == 30:  # salvar
+            return str(base / save_filename)
+        arquivos = sorted((p for p in base.glob("*") if p.is_file()), key=lambda p: p.stat().st_mtime)
+        return str(arquivos[-1]) if arquivos else None
+
     def __getattr__(self, nome):
         return lambda *a, **k: None
 
@@ -80,7 +95,16 @@ def main() -> None:
     amigo = ServicoAmigo(banco)
     # Senha só em memória: o servidor de desenvolvimento nunca toca no cofre do Windows.
     correio = ServicoCorreio(banco, amigo, CofreEmMemoria(), logo=cfg.ui / "assets" / "logo-branca.png")
-    api = Api(cfg, listas, ServicoSorteios(banco), ServicoTemas(cfg.temas, banco), amigo, correio)
+    import os
+
+    from sorteios.desktop.atualizacao import Atualizador
+    from sorteios.servicos.transferencia import ServicoTransferencia
+
+    # O "Atualizar app" do servidor de desenvolvimento só age numa cópia de teste (SORTEIOS_DEV_REPO), nunca aqui.
+    repo = Path(os.environ.get("SORTEIOS_DEV_REPO", cfg.dados / "sem-repo"))
+    atualizador = Atualizador(raiz=repo, python=Path(sys.executable), pid=os.getpid())
+    api = Api(cfg, listas, ServicoSorteios(banco), ServicoTemas(cfg.temas, banco), amigo, correio, atualizador,
+              ServicoTransferencia(banco))
     api._vincular(_JanelaFalsa())
     if args.demo and not listas.listar():
         lst = listas.criar(NovaLista(nome="Confraternização 2026", descricao="Equipe Azevedo"))

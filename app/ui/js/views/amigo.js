@@ -38,6 +38,7 @@ export async function montar(el) {
           <p class="subtitulo">Cadastre as pessoas com setor e e-mail, sorteie sem repetir ninguém e envie a cada um quem ele tirou.</p>
         </div>
         <div class="acoes">
+          <button class="btn btn-secundario" data-acao="importar-grupo" title="Trazer um grupo exportado em outro computador">${icone('importar')} Importar de outro PC</button>
           <button class="btn btn-secundario" data-acao="config-email">${icone('email')} E-mail</button>
           <button class="btn btn-primario" data-acao="novo">${icone('mais')} Novo grupo</button>
         </div>
@@ -203,6 +204,7 @@ export async function montar(el) {
           </div>
           <div class="detalhe-acoes">
             <button class="btn-icone" data-acao="editar-grupo" title="Editar grupo">${icone('editar')}</button>
+            <button class="btn-icone" data-acao="levar" title="Levar este grupo para outro computador">${icone('levar')}</button>
             <button class="btn-icone perigo" data-acao="excluir" title="Excluir grupo">${icone('lixo')}</button>
             ${a.sorteado_em ? html`
               <button class="btn-icone" data-acao="verificar" title="Verificar o sorteio">${icone('escudo')}</button>
@@ -498,6 +500,31 @@ export async function montar(el) {
         aoEnviar: (d) => api.amigo_grupo_editar({ ...lerGrupo(d, atual), id: atual.id }),
       });
       if (r) { toast('Grupo atualizado.'); await recarregar(); }
+    },
+    async levar() {
+      const drawn = sorteado();
+      const r = await modal({
+        titulo: 'Levar para outro computador',
+        texto: `Gera um arquivo (.samigo) só com o grupo “${atual.nome}” (${plural(atual.total, 'pessoa', 'pessoas')}). No outro computador, abra o Amigo Secreto e use “Importar de outro PC”.`,
+        corpo: html`
+          ${drawn ? html`
+            <label class="alternador"><input type="checkbox" name="incluir_resultado" checked>
+              <div><b>Incluir o resultado do sorteio</b>
+                <small>Sem isso o grupo chega só com as pessoas, sem sortear (dá para sortear de novo lá).</small></div></label>
+            <div class="faixa-aviso ouro" style="margin:0">${icone('cadeado')}<div><b>Com o resultado, o arquivo mostra quem tirou quem.</b>
+              Quem abrir o arquivo consegue ler. Leve num pendrive ou envie só para quem vai usar, e apague depois.</div></div>`
+          : html`<small class="mudo">Este grupo ainda não foi sorteado: vão as pessoas, com setor e e-mail.</small>`}`,
+        botoes: [{ rotulo: 'Cancelar', classe: 'btn-fantasma' }, { rotulo: 'Gerar arquivo', classe: 'btn-primario', enviar: true, icone: 'exportar' }],
+        aoEnviar: async (d) => (await api.amigo_exportar_arquivo({ grupo_id: atual.id, incluir_resultado: 'incluir_resultado' in d || !drawn })) ?? {},
+      });
+      if (r?.caminho) toast(`Arquivo salvo: ${r.nome}`, { duracao: 8000, acao: { rotulo: 'Mostrar pasta', fn: () => api.abrir_pasta_de(r.caminho).catch(erro) } });
+    },
+    async 'importar-grupo'() {
+      const r = await api.amigo_importar_arquivo();
+      if (!r) return;
+      toast(`Grupo “${r.nome}” importado: ${plural(r.participantes, 'pessoa', 'pessoas')}${r.com_resultado ? ', com o resultado do sorteio' : ', sem sortear'}.${r.renomeado ? ' Já havia um grupo com esse nome, então este recebeu “(importada)”.' : ''}`, { duracao: 8000 });
+      grupos = await api.amigo_grupos();
+      await selecionar(r.id);
     },
     async excluir() {
       const ok = await confirmar({

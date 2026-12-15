@@ -123,3 +123,28 @@
 @keyframes pisca-ok { 0%, 55% { background: #d7f0e2; box-shadow: inset 0 0 0 9999px transparent; } 100% { background: transparent; } }
 @keyframes pisca-erro { 0%, 55% { background: #f9d9d5; } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .mini-gira { animation-duration: 2s; } }
+
+/* Janela de atualização do app */
+.atz { min-height: 56px; }
+.atz-linha { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; color: var(--texto-2); }
+.atz-linha .ic { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--c-primaria); }
+.atz-linha .mini-gira { margin-top: 3px; width: 16px; height: 16px; }
+.atz-linha b { display: block; color: var(--texto); font-weight: 600; }
+.atz-linha small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--texto-3); }
+.atz-linha ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; }
+.atz-linha.ok .ic { color: var(--sucesso); }
+.atz-linha.erro .ic { color: var(--perigo); }
+.atz-linha.aviso .ic { color: #9a7316; }
+
+/* Exportação em massa (Temas e ajustes) */
+.escolha-lista { display: grid; gap: 14px; max-height: 46vh; overflow: auto; margin-bottom: 14px; padding-right: 4px; }
+.bloco-escolha { border: 1px solid var(--c-borda, #e6dcdf); border-radius: 12px; overflow: hidden; }
+.bloco-escolha-cab { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgb(0 0 0 / .035); font-size: 13px; }
+.btn-link { background: none; border: 0; padding: 0; color: var(--c-primaria); cursor: pointer; font: inherit; font-size: 12px; }
+.btn-link:hover { text-decoration: underline; }
+.linha-escolha { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; cursor: pointer; border-top: 1px solid var(--c-borda, #e6dcdf); }
+.linha-escolha:hover { background: rgb(0 0 0 / .025); }
+.linha-escolha input { margin-top: 3px; accent-color: var(--c-primaria); }
+.linha-escolha span { display: grid; }
+.linha-escolha small { color: var(--c-mudo, #8a7d81); }
+.lista-simples { margin: 0; padding-left: 18px; max-height: 40vh; overflow: auto; }

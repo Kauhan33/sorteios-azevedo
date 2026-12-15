@@ -18,7 +18,10 @@ export async function montar(el, { ir }) {
           <h1 class="titulo">Listas de sorteio</h1>
           <p class="subtitulo">Cada pessoa recebe um número. É ele que aparece na roleta do palco.</p>
         </div>
-        <div class="acoes"><button class="btn btn-primario" data-acao="nova">${icone('mais')} Nova lista</button></div>
+        <div class="acoes">
+          <button class="btn btn-secundario" data-acao="importar-arquivo" title="Trazer uma lista exportada em outro computador">${icone('importar')} Importar de outro PC</button>
+          <button class="btn btn-primario" data-acao="nova">${icone('mais')} Nova lista</button>
+        </div>
       </div>
       <div class="listas-grade">
         <aside class="cartao listas-lado" id="lado"></aside>
@@ -110,6 +113,7 @@ export async function montar(el, { ir }) {
             <button class="btn-icone" data-acao="editar-lista" title="Renomear">${icone('editar')}</button>
             <button class="btn-icone" data-acao="duplicar" title="Duplicar lista">${icone('copiar')}</button>
             <button class="btn-icone" data-acao="exportar" title="Exportar para Excel">${icone('exportar')}</button>
+            <button class="btn-icone" data-acao="levar" title="Levar esta lista para outro computador">${icone('levar')}</button>
             <button class="btn-icone perigo" data-acao="excluir" title="Excluir lista">${icone('lixo')}</button>
             <button class="btn btn-ouro" data-acao="sortear" ${a.total ? '' : 'disabled'}>${icone('play')} Sortear desta lista</button>
           </div>
@@ -204,6 +208,28 @@ export async function montar(el, { ir }) {
     async exportar() {
       const r = await api.lista_exportar(atual.id);
       if (r) toast(`Exportado: ${r.nome}`, { acao: { rotulo: 'Abrir', fn: () => api.abrir_arquivo(r.caminho).catch(erro) } });
+    },
+    async levar() {
+      const r = await modal({
+        titulo: 'Levar para outro computador',
+        texto: `Gera um arquivo (.slista) só com a lista “${atual.nome}” (${plural(atual.total, 'participante', 'participantes')}). No outro computador, abra a tela Listas e use “Importar de outro PC”.`,
+        corpo: html`
+          <label class="alternador"><input type="checkbox" name="incluir_sorteios" checked>
+            <div><b>Incluir os resultados dos sorteios desta lista</b>
+              <small>Ganhadores e semente vão junto e continuam verificáveis. Quem já ganhou continua fora do “não repetir”.</small></div></label>`,
+        botoes: [{ rotulo: 'Cancelar', classe: 'btn-fantasma' }, { rotulo: 'Gerar arquivo', classe: 'btn-primario', enviar: true, icone: 'exportar' }],
+        aoEnviar: async (d) => (await api.lista_exportar_arquivo({ lista_id: atual.id, incluir_sorteios: 'incluir_sorteios' in d })) ?? {},
+      });
+      if (r?.caminho) toast(`Arquivo salvo: ${r.nome}`, { duracao: 8000, acao: { rotulo: 'Mostrar pasta', fn: () => api.abrir_pasta_de(r.caminho).catch(erro) } });
+    },
+    async 'importar-arquivo'() {
+      const r = await api.lista_importar_arquivo();
+      if (!r) return;
+      const partes = [plural(r.participantes, 'participante', 'participantes')];
+      if (r.sorteios) partes.push(plural(r.sorteios, 'sorteio no histórico', 'sorteios no histórico'));
+      toast(`Lista “${r.nome}” importada: ${partes.join(' e ')}.${r.renomeada ? ' Já havia uma lista com esse nome, então esta recebeu “(importada)”.' : ''}`, { duracao: 8000 });
+      listas = await api.listas();
+      await selecionar(r.id);
     },
     async importar() {
       const r = await api.lista_importar(atual.id);

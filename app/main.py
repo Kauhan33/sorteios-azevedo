@@ -13,8 +13,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sorteios import NOME_APP, __version__  # noqa: E402
-from sorteios.config import carregar  # noqa: E402
-from sorteios.desktop import windows  # noqa: E402
+from sorteios.config import RAIZ, carregar  # noqa: E402
+from sorteios.desktop import cache_webview, windows  # noqa: E402
 
 
 def configurar_log(pasta: Path, debug: bool) -> None:
@@ -41,6 +41,7 @@ def main() -> int:
 
     import webview
 
+    from sorteios.desktop.atualizacao import criar as criar_atualizador
     from sorteios.infra.banco import Banco
     from sorteios.infra.segredos import CofreWindows
     from sorteios.ponte.api import Api
@@ -49,17 +50,20 @@ def main() -> int:
     from sorteios.servicos.listas import ServicoListas
     from sorteios.servicos.sorteios import ServicoSorteios
     from sorteios.servicos.temas import ServicoTemas
+    from sorteios.servicos.transferencia import ServicoTransferencia
 
     try:
         banco = Banco(cfg.banco)
         amigo = ServicoAmigo(banco)
         correio = ServicoCorreio(banco, amigo, CofreWindows(), logo=cfg.ui / "assets" / "logo-branca.png")
-        api = Api(cfg, ServicoListas(banco), ServicoSorteios(banco), ServicoTemas(cfg.temas, banco), amigo, correio)
+        api = Api(cfg, ServicoListas(banco), ServicoSorteios(banco), ServicoTemas(cfg.temas, banco), amigo, correio, criar_atualizador(RAIZ),
+                  ServicoTransferencia(banco))
     except Exception as e:  # pragma: no cover - falha de arranque
         log.exception("Falha ao iniciar")
         windows.aviso(NOME_APP, f"Não foi possível iniciar o app:\n\n{e}")
         return 1
 
+    cache_webview.renovar_se_mudou(cfg.cache_webview, cfg.ui, __version__)
     x, y, largura, altura = windows.area_util()
     janela = webview.create_window(
         NOME_APP,

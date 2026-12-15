@@ -30,6 +30,12 @@ Este é o modo de desenvolvimento (roda com o Python da `.venv` desta pasta).
    (menu Iniciar e, se marcado, Área de Trabalho) e registra o app em **Configurações → Aplicativos instalados**.
    Precisa do WebView2 (já vem no Windows 11 e na maioria dos Windows 10); se faltar, o instalador avisa e abre o download.
 
+- **Atualizar (pasta do projeto, com Git):** botão **Atualizar app** no rodapé do menu. Um clique busca a versão mais nova
+  no GitHub, aplica e reinicia o app sozinho. Só avança se não houver nada seu sem salvar na pasta (`git status` limpo) e
+  nada por enviar (`git push` em dia); senão avisa e não mexe em nada. Se o `requirements.txt` mudou, instala as
+  dependências antes (e desfaz tudo se falhar). Dados, banco e temas não são tocados. Precisa do Git instalado e logado no
+  GitHub neste computador (repositório privado). **A versão instalada (.exe) não atualiza por esse botão**: para ela, gere o
+  instalador novo.
 - **Atualizar:** gere o instalador da versão nova (mude `__version__` em `app/sorteios/__init__.py`) e rode-o por cima.
   Listas e histórico são mantidos.
 - **Desinstalar:** Configurações → Aplicativos instalados → Sorteios Azevedo → Desinstalar. Remove programa e
@@ -39,6 +45,25 @@ Este é o modo de desenvolvimento (roda com o Python da `.venv` desta pasta).
   Essa pasta **não** entra no backup da pasta Cloud; copie o `sorteios.db` se quiser guardar.
 - **Levar as listas deste computador:** com o app fechado nos dois computadores, copie `dados\sorteios.db`
   desta pasta para `%LOCALAPPDATA%\SorteiosAzevedo\dados\` de lá (substituindo).
+
+### Levar uma lista ou um grupo para outro computador (item por item)
+
+Não precisa copiar o banco inteiro. Cada lista e cada grupo de amigo secreto vira um arquivo:
+
+- **Listas:** abra a lista → ícone de arquivo com seta (**Levar esta lista para outro computador**) → gera um `.slista`
+  com os participantes e, se marcado, o histórico de sorteios dela (ganhadores e semente continuam verificáveis; quem já
+  ganhou continua fora do "não repetir"). No outro computador: **Listas → Importar de outro PC**.
+- **Amigo Secreto:** abra o grupo → mesmo ícone → gera um `.samigo` com as pessoas (nome, setor, e-mail) e, se marcado,
+  **o resultado do sorteio** e quais e-mails já foram enviados. No outro computador: **Amigo Secreto → Importar de outro PC**.
+  O resultado é conferido contra a semente na importação; arquivo adulterado é recusado.
+- **Em massa (Temas e ajustes → Levar para outro computador):** **Exportar em massa** abre a lista de tudo o que existe
+  (listas e grupos), você marca o que quer (com "Marcar todas / Desmarcar") e escolhe se leva o histórico de sorteios e o
+  resultado do amigo secreto. Sai um único `.spacote`. **Importar em massa** traz tudo de uma vez: ou entra tudo ou não entra
+  nada (se um item do arquivo estiver inválido, nenhum é criado).
+- A importação **sempre cria um item novo**, nunca sobrescreve. Se o nome já existir, o novo recebe "(importada)".
+- Os arquivos têm uma soma de verificação: arquivo cortado ou alterado é recusado com aviso.
+- **Cuidado:** o `.samigo` com resultado mostra quem tirou quem para quem abrir o arquivo. Leve em pendrive ou envie só
+  para quem vai usar, e apague depois. A senha do e-mail nunca vai em arquivo nenhum.
 
 ## Como usar
 
@@ -134,6 +159,9 @@ Hoje existe só o **Azevedo Clássico** (`temas/azevedo`). Para criar o tema de 
 - Modo desenvolvimento: banco SQLite em `dados/sorteios.db`; log em `dados/logs/app.log`; exportações sugeridas em `dados/exportacoes`.
 - A pasta entra no backup diário da pasta Cloud (espelho em `U:\Kauhan Roger\BKP Claude`).
 - Excluir uma lista **não apaga** o histórico dos sorteios dela.
+- A janela (WebView2) guarda um cache da interface em `%LOCALAPPDATA%\SorteiosAzevedo\webview`. O app **esvazia esse cache sozinho**
+  sempre que a interface ou a versão muda (evita abrir sem estilo ou travado na logo depois de atualizar ou mover a pasta).
+  Não guarda dados: pode apagar a pasta à vontade com o app fechado.
 
 ## Arquitetura
 
