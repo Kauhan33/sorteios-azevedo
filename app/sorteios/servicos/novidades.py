@@ -12,6 +12,9 @@ from ..infra.repositorios import Ajustes
 _CHAVE = "versao_vista"
 
 NOVIDADES: dict[str, list[str]] = {
+    "1.4.1": [
+        "Sorteio com vários ganhadores: os nomes que giram na tela mudam a cada ganhador, sem repetir quem já saiu.",
+    ],
     "1.4.0": [
         "Tema de Natal, com neve no palco. Em dezembro ele entra sozinho (dá para trocar em Temas e ajustes).",
         "Comprovante do resultado em PDF, no Histórico: ganhadores, prêmio, data e os dados para conferir.",
@@ -31,10 +34,9 @@ def pendentes(banco: Banco, versao: str) -> dict[str, Any] | None:
         em_uso = any(con.execute(f"SELECT 1 FROM {t} LIMIT 1").fetchone() for t in ("lista", "sorteio", "amigo_grupo", "ajuste"))
     if visto == versao:
         return None
-    if visto:
-        novas = sorted((v for v in NOVIDADES if _ordem(str(visto)) < _ordem(v) <= _ordem(versao)), key=_ordem, reverse=True)
-    else:  # quem vem de uma versão que ainda não guardava isto: mostra só a atual
-        novas = [versao] if em_uso and versao in NOVIDADES else []
+    # sem nada marcado e já em uso = vem de antes deste aviso existir, então não viu nenhum
+    desde = _ordem(str(visto)) if visto else (() if em_uso else _ordem(versao))
+    novas = sorted((v for v in NOVIDADES if desde < _ordem(v) <= _ordem(versao)), key=_ordem, reverse=True)
     if not novas:
         marcar_vistas(banco, versao)
         return None

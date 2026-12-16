@@ -34,6 +34,11 @@ def test_quem_ja_usava_ve_uma_vez(banco, versoes):
     assert novidades.pendentes(banco, "1.4.0") is None
 
 
+def test_quem_vem_de_antes_do_aviso_recebe_todas_ate_a_atual(banco, versoes):
+    ServicoListas(banco).criar(NovaLista(nome="x"))
+    assert novidades.pendentes(banco, "1.5.0")["itens"] == ["cinco", "quatro"]
+
+
 def test_pulando_versoes_mostra_todas_da_mais_nova_para_a_mais_antiga(banco, versoes):
     novidades.marcar_vistas(banco, "1.4.0")
     assert novidades.pendentes(banco, "1.10.0")["itens"] == ["dez", "cinco"]

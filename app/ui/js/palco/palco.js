@@ -12,6 +12,22 @@ import { Confete } from './confete.js';
 
 const ALTURA_CELULA = 1.12; // em; altura de cada dígito no slot
 
+/**
+ * Nomes que passam embaixo do slot: ordem nova a cada ganhador, sem quem já foi revelado.
+ * É só efeito visual; o resultado já veio pronto do sorteio.
+ */
+function nomesDaRoleta({ roleta, ganhadores }, indice, atual) {
+  const revelados = new Set(ganhadores.slice(0, indice).map((g) => g.numero));
+  const restantes = roleta.filter((p) => !revelados.has(p.numero));
+  // com um ou dois nomes a roleta entregaria o resultado: aí passa a amostra inteira
+  const nomes = [...(restantes.length > 2 ? restantes : roleta.length ? roleta : [atual])];
+  for (let i = nomes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [nomes[i], nomes[j]] = [nomes[j], nomes[i]];
+  }
+  return nomes;
+}
+
 export function abrirPalco(opcoes) {
   return new Promise((resolve) => new Palco(opcoes, resolve).abrir());
 }
@@ -289,7 +305,7 @@ class Palco {
     this.ceu.intensidade = 0.9;
     const largura = Math.max(this.o.largura, String(g.numero).length);
     const alvo = fmtNum(g.numero, largura).split('').map(Number);
-    const amostra = this.resultado.roleta.length ? this.resultado.roleta : [{ numero: g.numero, nome: g.nome }];
+    const amostra = nomesDaRoleta(this.resultado, this.indice, g);
     const duracoes = alvo.map((_, i) => 2100 + i * 750);
     const total = duracoes.at(-1);
 
