@@ -30,8 +30,10 @@ Este é o modo de desenvolvimento (roda com o Python da `.venv` desta pasta).
    (menu Iniciar e, se marcado, Área de Trabalho) e registra o app em **Configurações → Aplicativos instalados**.
    Precisa do WebView2 (já vem no Windows 11 e na maioria dos Windows 10); se faltar, o instalador avisa e abre o download.
 
-- **Atualizar a versão instalada (sem Git, sem login):** botão **Atualizar app** no rodapé do menu. Um clique consulta a
-  última *release* pública do GitHub; se houver versão maior que a em uso, baixa o instalador novo, confere o tamanho e o
+- **Atualizar a versão instalada (sem Git, sem login):** botão **Verificar atualizações** no rodapé do menu. Ele consulta a
+  última *release* pública do GitHub; se houver versão maior que a em uso, mostra a versão, o tamanho e as novidades, com
+  **Cancelar** e **Atualizar** (nas versões até a 1.3.0 o botão se chama *Atualizar app* e baixa direto, sem perguntar).
+  Confirmando, baixa o instalador novo, confere o tamanho e o
   SHA-256 (o app só aceita download por HTTPS e de servidores do GitHub; arquivo que não confere é descartado), fecha, troca
   o programa em segundos (atalhos mantidos, **listas e histórico intocados**) e abre de novo sozinho. Só funciona a partir da
   versão **1.2.0**: quem tem uma versão mais antiga instala a 1.2.0 uma vez, à mão, e dali em diante atualiza pelo botão.

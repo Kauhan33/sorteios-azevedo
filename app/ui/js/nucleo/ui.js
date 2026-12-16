@@ -26,7 +26,7 @@ export const modalAberto = () => pilha > 0;
  * Se houver <form>, o submit chama aoEnviar(dados, form); se ele resolver
  * (sem lançar), o modal fecha com o retorno.
  */
-export function modal({ titulo, texto = '', corpo = '', botoes = [], largo = false, aoEnviar = null, aoAbrir = null }) {
+export function modal({ titulo, texto = '', corpo = '', botoes = [], largo = false, aoEnviar = null, aoAbrir = null, podeFechar = () => true }) {
   return new Promise((resolve) => {
     pilha++;
     const fundo = elemento(html`
@@ -51,10 +51,10 @@ export function modal({ titulo, texto = '', corpo = '', botoes = [], largo = fal
       resolve(valor);
     };
     const teclas = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); fechar(null); }
+      if (e.key === 'Escape') { e.stopPropagation(); if (podeFechar()) fechar(null); }
     };
     document.addEventListener('keydown', teclas, true);
-    fundo.addEventListener('mousedown', (e) => { if (e.target === fundo) fechar(null); });
+    fundo.addEventListener('mousedown', (e) => { if (e.target === fundo && podeFechar()) fechar(null); });
 
     fundo.querySelectorAll('button[data-i]').forEach((btn) => {
       const b = botoes[+btn.dataset.i];

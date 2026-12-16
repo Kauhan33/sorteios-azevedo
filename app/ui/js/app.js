@@ -1,5 +1,5 @@
 import { api } from './nucleo/api.js';
-import { $, html, on, render } from './nucleo/dom.js';
+import { $, html, on, plural, render } from './nucleo/dom.js';
 import { definir, estado } from './nucleo/estado.js';
 import { icone } from './nucleo/icones.js';
 import { aplicarTema } from './nucleo/tema.js';
@@ -65,48 +65,83 @@ function atalhos() {
 }
 
 // ------------------------------------------------------------ atualização
-/** Um clique: busca a versão mais nova no GitHub, aplica e reinicia o app. */
+/** Verifica no GitHub; havendo versão nova, mostra qual é e só baixa se a pessoa confirmar. */
 function atualizarApp() {
   if (document.querySelector('.palco, .sorteando, .modal-fundo')) {
     toast('Termine o que está fazendo (palco, sorteio ou janela aberta) antes de atualizar.', { tipo: 'erro' });
     return;
   }
-  modal({
-    titulo: 'Atualizar o app',
-    corpo: html`<div id="atz" class="atz" role="status" aria-live="polite"></div>`,
-    botoes: [{ rotulo: 'Fechar', classe: 'btn-secundario', valor: null }],
-    aoAbrir: (form) => executarAtualizacao($('#atz', form)),
-  });
-}
+  let baixando = false; // durante o download a janela não fecha: não há como cancelar no meio
+  let versao = null;
+  let janela = null;
+  const mostrar = (conteudo, tipo = '') => render($('#atz', janela), html`<div class="atz-linha ${tipo}">${conteudo}</div>`);
+  const botao = (tipo) => janela.querySelector(`.modal-rodape button[type=${tipo}]`);
+  const exibir = (b, sim) => { b.style.display = sim ? '' : 'none'; b.disabled = !sim; };
 
-async function executarAtualizacao(alvo) {
-  const passo = (conteudo, tipo = '') => render(alvo, html`<div class="atz-linha ${tipo}">${conteudo}</div>`);
-  const girando = (txt) => passo(html`<i class="mini-gira"></i><span>${txt}</span>`);
-  try {
-    girando('Buscando a versão mais recente no GitHub…');
-    const v = await api.atualizacao_verificar();
-    if (!v.suportado) return passo(html`${icone('info')}<span>${v.motivo}</span>`, 'aviso');
-    if (!v.atrasado) {
-      return passo(html`${icone('ok')}<span><b>Você já está na versão mais recente.</b><small>${[`Versão ${v.atual.commit}`, v.atual.data, v.atual.titulo].filter(Boolean).join(' · ')}</small></span>`, 'ok');
-    }
-    const titulo = v.modo === 'instalador'
-      ? `Baixando a versão ${v.mais_recente} (${String(v.tamanho_mb).replace('.', ',')} MB)…`
-      : `Baixando ${v.atrasado === 1 ? '1 atualização' : `${v.atrasado} atualizações`}…`;
-    render(alvo, html`<div class="atz-linha"><i class="mini-gira"></i><span><b>${titulo}</b>
-      <ul>${v.novidades.slice(0, 6).map((n) => html`<li>${n}</li>`)}</ul></span></div>`);
-    const r = await api.atualizacao_aplicar();
-    if (!r.atualizou) return passo(html`${icone('ok')}<span><b>Você já está na versão mais recente.</b></span>`, 'ok');
-    passo(html`${icone('ok')}<span><b>Atualizado!</b><small>Versão ${r.para}. O app vai fechar e abrir sozinho em instantes.</small></span>`, 'ok');
-  } catch (e) {
-    passo(html`${icone('info')}<span><b>Não foi possível atualizar.</b><small>${e.message}</small></span>`, 'erro');
-  }
+  modal({
+    titulo: 'Atualizações',
+    corpo: html`<div id="atz" class="atz" role="status" aria-live="polite"></div>`,
+    botoes: [
+      { rotulo: 'Cancelar', classe: 'btn-fantasma' },
+      { rotulo: 'Atualizar', classe: 'btn-primario', enviar: true, icone: 'atualizar' },
+    ],
+    podeFechar: () => !baixando,
+    aoAbrir: async (form) => {
+      janela = form;
+      const fechar = botao('button');
+      exibir(botao('submit'), false);
+      fechar.textContent = 'Fechar';
+      mostrar(html`<i class="mini-gira"></i><span>Verificando atualizações no GitHub…</span>`);
+      try {
+        const v = await api.atualizacao_verificar();
+        if (!v.suportado) return mostrar(html`${icone('info')}<span>${v.motivo}</span>`, 'aviso');
+        if (!v.atrasado) {
+          return mostrar(html`${icone('ok')}<span><b>Você já está na versão mais recente.</b><small>Versão ${estado.versao}</small></span>`, 'ok');
+        }
+        const instalador = v.modo === 'instalador';
+        const nova = instalador ? v.mais_recente : (v.versao_nova !== estado.versao ? v.versao_nova : '');
+        versao = [
+          nova ? `Versão ${nova}` : plural(v.atrasado, 'alteração nova', 'alterações novas'),
+          instalador ? `${String(v.tamanho_mb).replace('.', ',')} MB` : '',
+        ].filter(Boolean).join(' · ');
+        form.querySelector('.modal-cab h2').textContent = 'Nova atualização disponível';
+        mostrar(html`${icone('atualizar')}<span><b>${versao}</b><small>Você está na versão ${estado.versao}.</small>
+          <ul>${v.novidades.slice(0, 6).map((n) => html`<li>${n}</li>`)}</ul>
+          <small>Ao atualizar, o app fecha e abre de novo sozinho. Listas e sorteios continuam.</small></span>`);
+        fechar.textContent = 'Cancelar';
+        exibir(botao('submit'), true);
+        botao('submit').focus();
+      } catch (e) {
+        mostrar(html`${icone('info')}<span><b>Não foi possível verificar.</b><small>${e.message}</small></span>`, 'erro');
+      }
+    },
+    // Só chega aqui quem clicou em "Atualizar". A promessa fica pendente para a janela continuar mostrando o andamento.
+    aoEnviar: async () => {
+      baixando = true;
+      exibir(botao('button'), false);
+      exibir(botao('submit'), false);
+      mostrar(html`<i class="mini-gira"></i><span><b>Baixando…</b><small>${versao}</small></span>`);
+      try {
+        const r = await api.atualizacao_aplicar();
+        mostrar(r.atualizou
+          ? html`${icone('ok')}<span><b>Atualizado!</b><small>Versão ${r.para}. O app vai fechar e abrir sozinho em instantes.</small></span>`
+          : html`${icone('ok')}<span><b>Você já está na versão mais recente.</b></span>`, 'ok');
+      } catch (e) {
+        mostrar(html`${icone('info')}<span><b>Não foi possível atualizar.</b><small>${e.message}</small></span>`, 'erro');
+      }
+      baixando = false;
+      botao('button').textContent = 'Fechar';
+      exibir(botao('button'), true);
+      return new Promise(() => {});
+    },
+  });
 }
 
 async function iniciar() {
   montarMenu();
   controlesJanela();
   atalhos();
-  render($('#btn-atualizar'), html`${icone('atualizar')}<span>Atualizar app</span>`);
+  render($('#btn-atualizar'), html`${icone('atualizar')}<span>Verificar atualizações</span>`);
   $('#btn-atualizar').addEventListener('click', atualizarApp);
   try {
     const dados = await api.iniciar();

@@ -196,3 +196,10 @@ def test_reiniciar_abre_o_script_de_relancamento(cenario, monkeypatch):
     atz.reiniciar()
     assert visto["cmd"][1] == "-c" and str(os.getpid()) in visto["cmd"] and str(app / "app" / "main.py") in visto["cmd"]
     assert visto["kw"]["close_fds"] is True
+
+
+def test_verificar_informa_a_versao_nova_para_a_confirmacao(cenario):
+    atualizador, _, dev, _ = cenario
+    assert atualizador.verificar()["versao_nova"] == ""
+    publicar(dev, "app/sorteios/__init__.py", '__version__ = "9.9.9"\n', "Versão 9.9.9")
+    assert atualizador.verificar()["versao_nova"] == "9.9.9"

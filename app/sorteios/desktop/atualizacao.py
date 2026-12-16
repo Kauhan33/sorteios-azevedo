@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -108,8 +109,13 @@ class Atualizador:
         a_frente = int(self._git("rev-list", "--count", f"{alvo}..HEAD") or 0)
         novidades = [l for l in self._git("log", f"HEAD..{alvo}", "--format=%s", "-n", "15").splitlines() if l]
         sujo = self._git("status", "--porcelain", "--untracked-files=no").splitlines()
+        versao_nova = ""
+        if atras:
+            achado = re.search(r'__version__\s*=\s*"([^"]+)"', self._git("show", f"{alvo}:app/sorteios/__init__.py", check=False))
+            versao_nova = achado.group(1) if achado else ""
         return {
             "suportado": True,
+            "versao_nova": versao_nova,
             "atual": self._versao_atual(),
             "branch": self._git("rev-parse", "--abbrev-ref", "HEAD"),
             "atrasado": atras,
