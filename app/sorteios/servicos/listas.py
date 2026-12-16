@@ -154,28 +154,41 @@ class ServicoListas:
         return self.adicionar_entradas(dados.lista_id, interpretar_texto(dados.texto))
 
     def adicionar_entradas(self, lista_id: int, entradas: list[LinhaEntrada | str]) -> RelatorioLote:
+        """Importação (planilha ou colar). Quem vem sem número recebe um MISTURADO: listas costumam chegar em ordem
+        alfabética e os números não podem acompanhar os nomes. Número informado é respeitado, e quem já está na
+        lista não muda."""
         relatorio = RelatorioLote()
         with self.banco.transacao() as con:
             self._exigir_lista(con, lista_id)
             nomes = {p.nome.casefold() for p in Participantes.da_lista(con, lista_id)}
             proximo = Participantes.proximo_numero(con, lista_id)
+            informados = {e.numero for e in entradas if not isinstance(e, str) and e.numero is not None}
+            aceitos: list[tuple[int, LinhaEntrada]] = []
+            usados: set[int] = set()
             for entrada in entradas:
                 if isinstance(entrada, str):
                     relatorio.ignorados.append({"linha": entrada, "motivo": "linha sem nome"})
                     continue
                 numero = entrada.numero
-                if numero is not None and Participantes.numero_em_uso(con, lista_id, numero):
+                if numero is not None and (numero in usados or Participantes.numero_em_uso(con, lista_id, numero)):
                     relatorio.ignorados.append({"linha": f"{numero} {entrada.nome}", "motivo": f"número {numero} já em uso"})
                     continue
                 if numero is None:
-                    while Participantes.numero_em_uso(con, lista_id, proximo):
+                    while proximo in informados or Participantes.numero_em_uso(con, lista_id, proximo):
                         proximo += 1
                     numero = proximo
                 if entrada.nome.casefold() in nomes:
                     relatorio.nomes_repetidos.append(entrada.nome)
                 nomes.add(entrada.nome.casefold())
-                Participantes.inserir(con, lista_id, numero, entrada.nome, entrada.detalhe)
+                usados.add(numero)
+                aceitos.append((numero, entrada))
                 proximo = max(proximo, numero + 1)
+            automaticos = [n for n, e in aceitos if e.numero is None]
+            secrets.SystemRandom().shuffle(automaticos)
+            for numero, entrada in aceitos:
+                if entrada.numero is None:
+                    numero = automaticos.pop()
+                Participantes.inserir(con, lista_id, numero, entrada.nome, entrada.detalhe)
                 relatorio.adicionados += 1
             Listas.tocar(con, lista_id)
         return relatorio

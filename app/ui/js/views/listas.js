@@ -9,6 +9,8 @@ export async function montar(el, { ir }) {
   let atual = null; // lista completa selecionada
   let filtro = '';
   let editando = null; // id do participante em edição
+  let ordem = { campo: 'numero', sentido: 1 }; // ordem da tabela na tela (não muda os números)
+  const alfabetica = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
 
   render(el, html`
     <section class="tela tela-listas">
@@ -72,13 +74,34 @@ export async function montar(el, { ir }) {
       </tr>`;
   }
 
+  function renderCabecalho() {
+    const coluna = (campo, rotulo) => {
+      const ativa = ordem.campo === campo;
+      const sentido = ativa ? (ordem.sentido > 0 ? 'ascending' : 'descending') : 'none';
+      const proximo = ativa && ordem.sentido > 0 ? 'decrescente' : 'crescente';
+      return html`<th aria-sort="${sentido}"><button type="button" class="ordenar" data-ordenar="${campo}" title="Ordenar em ordem ${proximo}">${rotulo} <i aria-hidden="true">${ativa ? (ordem.sentido > 0 ? '▲' : '▼') : '↕'}</i></button></th>`;
+    };
+    const cab = $('#cab-tabela', detalhe);
+    if (cab) render(cab, html`<tr>${coluna('numero', 'Nº')}${coluna('nome', 'Nome')}${coluna('detalhe', 'Detalhe')}<th></th><th></th></tr>`);
+  }
+
+  function ordenados(pessoas) {
+    const { campo, sentido } = ordem;
+    return [...pessoas].sort((a, b) => {
+      if (campo === 'numero') return sentido * (a.numero - b.numero);
+      if (!a[campo] !== !b[campo]) return a[campo] ? -1 : 1; // sem detalhe fica sempre no fim
+      return sentido * alfabetica.compare(a[campo], b[campo]) || a.numero - b.numero;
+    });
+  }
+
   function renderTabela() {
     const corpo = $('#corpo-tabela', detalhe);
     if (!corpo) return;
     const f = filtro.trim().toLocaleLowerCase('pt-BR');
-    const vis = f
+    const vis = ordenados(f
       ? atual.participantes.filter((p) => String(p.numero) === f || p.nome.toLocaleLowerCase('pt-BR').includes(f) || p.detalhe.toLocaleLowerCase('pt-BR').includes(f))
-      : atual.participantes;
+      : atual.participantes);
+    renderCabecalho();
     render(corpo, vis.length ? vis.map(linhaParticipante)
       : html`<tr><td colspan="5"><div class="vazio pequeno"><p>${f ? 'Ninguém encontrado com esse filtro.' : 'Lista vazia. Adicione pessoas acima, cole uma lista ou importe uma planilha.'}</p></div></td></tr>`);
     const linhaEd = corpo.querySelector('tr.editando input[name=nome]');
@@ -115,6 +138,7 @@ export async function montar(el, { ir }) {
             <button class="btn-icone" data-acao="exportar" title="Exportar para Excel">${icone('exportar')}</button>
             <button class="btn-icone" data-acao="levar" title="Levar esta lista para outro computador">${icone('levar')}</button>
             <button class="btn-icone perigo" data-acao="excluir" title="Excluir lista">${icone('lixo')}</button>
+            <button class="btn btn-secundario" data-acao="pdf" ${a.total ? '' : 'disabled'} title="PDF com os números em ordem alfabética, para mandar aos participantes">${icone('pdf')} PDF dos números</button>
             <button class="btn btn-ouro" data-acao="sortear" ${a.total ? '' : 'disabled'}>${icone('play')} Sortear desta lista</button>
           </div>
         </div>
@@ -136,7 +160,7 @@ export async function montar(el, { ir }) {
 
         <div class="tabela-rolagem">
           <table class="tabela">
-            <thead><tr><th>Nº</th><th>Nome</th><th>Detalhe</th><th></th><th></th></tr></thead>
+            <thead id="cab-tabela"></thead>
             <tbody id="corpo-tabela"></tbody>
           </table>
         </div>
@@ -156,6 +180,7 @@ export async function montar(el, { ir }) {
   async function selecionar(id) {
     editando = null;
     filtro = '';
+    ordem = { campo: 'numero', sentido: 1 };
     atual = await api.lista(id);
     definir({ listaSelecionada: id });
     renderLado();
@@ -209,6 +234,36 @@ export async function montar(el, { ir }) {
       const r = await api.lista_exportar(atual.id);
       if (r) toast(`Exportado: ${r.nome}`, { acao: { rotulo: 'Abrir', fn: () => api.abrir_arquivo(r.caminho).catch(erro) } });
     },
+    async pdf() {
+      const o = await api.lista_pdf_opcoes(atual.id);
+      const alternar = (nome, marcado, titulo, texto) => html`
+        <label class="alternador"><input type="checkbox" name="${nome}" ${marcado ? 'checked' : ''}>
+          <div><b>${titulo}</b><small>${texto}</small></div></label>`;
+      const r = await modal({
+        titulo: 'PDF para os participantes', largo: true,
+        texto: `Sai com a marca da Azevedo e as ${plural(atual.total, 'pessoa', 'pessoas')} em ordem alfabética, cada uma com o seu número. Campos em branco não aparecem.`,
+        corpo: html`
+          <label class="campo"><span>Nome do sorteio</span><input class="entrada" name="titulo" maxlength="120" value="${o.titulo}" required></label>
+          <label class="campo"><span>O que será sorteado <small>(um prêmio por linha)</small></span>
+            <textarea class="area" name="premios" rows="3" maxlength="1500" autofocus placeholder="Smart TV 50&quot;
+Vale-compras de R$ 200">${o.premios}</textarea></label>
+          <div class="trio">
+            <label class="campo"><span>Data</span><input class="entrada" name="data" type="date" value="${o.data}"></label>
+            <label class="campo"><span>Horário</span><input class="entrada" name="horario" type="time" value="${o.horario}"></label>
+            <label class="campo"><span>Local</span><input class="entrada" name="local" maxlength="120" value="${o.local}" placeholder="Ex.: Sala de reuniões"></label>
+          </div>
+          <label class="campo"><span>Recado aos participantes</span><textarea class="area" name="recado" rows="2" maxlength="600">${o.recado}</textarea></label>
+          ${alternar('mostrar_detalhe', o.mostrar_detalhe, 'Mostrar setor / detalhe', 'Ajuda a diferenciar pessoas com nomes parecidos.')}
+          ${alternar('explicar', o.explicar, 'Explicar como o sorteio funciona', 'Um parágrafo no fim, sobre a chance igual para todos e a verificação.')}
+          ${atual.ganhadores ? alternar('sem_ganhadores', o.sem_ganhadores, 'Deixar de fora quem já foi sorteado', `${plural(atual.ganhadores, 'pessoa já ganhou', 'pessoas já ganharam')} nesta lista.`) : ''}`,
+        botoes: [{ rotulo: 'Cancelar', classe: 'btn-fantasma' }, { rotulo: 'Gerar PDF', classe: 'btn-primario', enviar: true, icone: 'pdf' }],
+        aoEnviar: async (d) => (await api.lista_pdf({
+          ...d, lista_id: atual.id,
+          mostrar_detalhe: 'mostrar_detalhe' in d, explicar: 'explicar' in d, sem_ganhadores: 'sem_ganhadores' in d,
+        })) ?? {},
+      });
+      if (r?.caminho) toast(`PDF gerado: ${r.nome}`, { duracao: 10000, acao: { rotulo: 'Abrir', fn: () => api.abrir_arquivo(r.caminho).catch(erro) } });
+    },
     async levar() {
       const r = await modal({
         titulo: 'Levar para outro computador',
@@ -240,7 +295,7 @@ export async function montar(el, { ir }) {
     async colar() {
       const r = await modal({
         titulo: 'Colar vários nomes', largo: true,
-        texto: 'Uma pessoa por linha. Pode colar direto do Excel. O número é opcional; sem ele, o app numera em sequência.',
+        texto: 'Uma pessoa por linha. Pode colar direto do Excel. O número é opcional; sem ele, o app distribui os números misturados.',
         corpo: html`
           <textarea class="area" name="texto" rows="12" autofocus placeholder="Maria Souza
 João Lima; Fiscal
@@ -263,9 +318,8 @@ João Lima; Fiscal
     async renumerar() {
       const ordem = await modal({
         titulo: 'Renumerar participantes',
-        texto: 'Os números passam a ser 1, 2, 3… sem lacunas. Use antes de entregar os números às pessoas.',
+        texto: 'Os números passam a ser 1, 2, 3… sem lacunas. Use antes de entregar os números às pessoas. Para sair sem mudar nada, tecle Esc ou clique fora.',
         botoes: [
-          { rotulo: 'Cancelar', classe: 'btn-fantasma' },
           { rotulo: 'Ordem aleatória', classe: 'btn-secundario', valor: 'aleatoria', icone: 'embaralhar' },
           { rotulo: 'Ordem alfabética', classe: 'btn-secundario', valor: 'alfabetica' },
           { rotulo: 'Manter ordem atual', classe: 'btn-primario', valor: 'atual' },
@@ -323,6 +377,12 @@ João Lima; Fiscal
     on(el, 'click', '[data-lista]', (_, b) => selecionar(+b.dataset.lista).catch(erro)),
     on(el, 'dblclick', '#corpo-tabela tr[data-p]:not(.editando) td', (_, td) => { editando = +td.closest('tr').dataset.p; renderTabela(); }),
     on(el, 'input', '#filtro', (_, i) => { filtro = i.value; renderTabela(); }),
+    on(el, 'click', '[data-ordenar]', (_, b) => {
+      const campo = b.dataset.ordenar;
+      ordem = { campo, sentido: ordem.campo === campo ? -ordem.sentido : 1 };
+      renderTabela();
+      $(`[data-ordenar="${campo}"]`, detalhe)?.focus();
+    }),
     on(el, 'keydown', 'tr.editando input', (e, i) => {
       if (e.key === 'Enter') { e.preventDefault(); executar('salvar-p', i); }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); executar('cancelar-p', i); }

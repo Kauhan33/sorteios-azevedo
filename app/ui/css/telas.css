@@ -67,7 +67,7 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 6
 .feed-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--c-primaria-suave); color: var(--c-primaria); }
 
 /* ================= LISTAS ================= */
-.listas-grade { display: grid; grid-template-columns: 290px 1fr; gap: 18px; align-items: start; }
+.listas-grade { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 18px; align-items: start; }
 .listas-lado { position: sticky; top: 0; max-height: calc(100vh - 200px); overflow: auto; padding: 8px; }
 .lado-cab { font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); font-weight: 600; padding: 10px 12px 8px; }
 .lado-itens { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -79,7 +79,9 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 6
 .lado-item.ativo b { color: var(--c-primaria); }
 .vazio.pequeno { padding: 22px; }
 .detalhe { overflow: clip; overflow-clip-margin: 0; }
-.detalhe-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 22px 22px 18px; }
+.detalhe-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px 20px; padding: 22px 22px 18px; }
+.detalhe-cab > .detalhe-titulo { flex: 1 1 240px; }
+.detalhe-cab > .linha { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .detalhe-titulo h2 { font-family: var(--fonte-display); font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .detalhe-titulo p { color: var(--texto-2); margin-top: 2px; }
 .selos { margin-top: 10px; flex-wrap: wrap; gap: 6px; }
@@ -91,6 +93,11 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 6
 .detalhe-ferramentas .btn { height: 38px; padding: 0 14px; }
 .tabela-rolagem { border-top: 1px solid var(--borda); }
 .tabela-rolagem .tabela th { top: -34px; }
+.tabela th .ordenar { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.tabela th .ordenar i { font-style: normal; font-size: 9px; opacity: .45; }
+.tabela th .ordenar:hover, .tabela th:not([aria-sort="none"]) .ordenar { color: var(--c-primaria); }
+.tabela th:not([aria-sort="none"]) .ordenar i { opacity: 1; }
+.tabela th .ordenar:focus-visible { outline: 2px solid var(--c-primaria); outline-offset: 3px; border-radius: 4px; }
 .tabela tr.recem td { animation: realce 1.6s ease; }
 @keyframes realce { from { background: #fbf1d3; } }
 

@@ -53,7 +53,11 @@ def _linhas_do_arquivo(caminho: Path) -> list[list[str]]:
                 break
             except UnicodeDecodeError:
                 continue
-        dialeto = csv.Sniffer().sniff(texto[:4096], delimiters=";,\t|") if texto.strip() else csv.excel
+        try:
+            dialeto = csv.Sniffer().sniff(texto[:4096], delimiters=";,\t|") if texto.strip() else csv.excel
+        except csv.Error:  # uma coluna só (lista apenas com os nomes): não há separador para adivinhar
+            class dialeto(csv.excel):
+                delimiter = ";"
         return [[c.strip() for c in linha] for linha in csv.reader(texto.splitlines(), dialeto)]
     raise ErroNegocio("Formato não suportado. Use .xlsx ou .csv.")
 

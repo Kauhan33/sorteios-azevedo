@@ -62,8 +62,10 @@ def test_lote_numera_e_relata(servicos):
     lst = listas.criar(NovaLista(nome="Teste"))
     rel = listas.adicionar_lote(LoteParticipantes(lista_id=lst.id, texto="2 Ana\nBia\nCaio\n2 Duda\nBia"))
     assert rel.adicionados == 4 and len(rel.ignorados) == 1 and rel.nomes_repetidos == ["Bia"]
-    nums = {p.nome: p.numero for p in listas.obter(lst.id).participantes}
-    assert nums["Ana"] == 2 and nums["Caio"] == 4
+    pessoas = listas.obter(lst.id).participantes
+    # o número informado fica; os outros são os livres seguintes, em ordem misturada
+    assert next(p for p in pessoas if p.nome == "Ana").numero == 2
+    assert sorted(p.numero for p in pessoas) == [2, 3, 4, 5]
 
 
 def test_nome_de_lista_unico(servicos):

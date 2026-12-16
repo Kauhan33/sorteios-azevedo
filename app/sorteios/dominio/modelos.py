@@ -1,6 +1,8 @@
 """Modelos de domínio (saída) e contratos de entrada validados (pydantic)."""
 from __future__ import annotations
 
+from datetime import date
+
 import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
@@ -221,6 +223,28 @@ class PedidoExportarPacote(Entrada):
     grupo_ids: list[int] = Field(default_factory=list, max_length=500)
     incluir_sorteios: bool = True
     incluir_resultado: bool = True
+
+
+class PedidoPdfLista(Entrada):
+    """PDF da lista para os participantes conferirem os números."""
+
+    lista_id: int
+    titulo: str = Field(min_length=1, max_length=120)
+    premios: str = Field(default="", max_length=1500)  # um por linha
+    data: str = Field(default="", pattern=r"^$|^\d{4}-\d{2}-\d{2}$")
+    horario: str = Field(default="", pattern=r"^$|^([01]\d|2[0-3]):[0-5]\d$")
+    local: str = Field(default="", max_length=120)
+    recado: str = Field(default="", max_length=600)
+    mostrar_detalhe: bool = True
+    explicar: bool = True
+    sem_ganhadores: bool = False
+
+    @field_validator("data")
+    @classmethod
+    def _data_existe(cls, v: str) -> str:
+        if v:
+            date.fromisoformat(v)
+        return v
 
 
 class LoteAmigos(Entrada):

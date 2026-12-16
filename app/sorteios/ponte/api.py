@@ -31,6 +31,7 @@ from ..dominio.modelos import (
     PedidoExportarGrupo,
     PedidoExportarLista,
     PedidoExportarPacote,
+    PedidoPdfLista,
     LoteParticipantes,
     NovaLista,
     NovoAmigo,
@@ -43,7 +44,7 @@ from ..dominio.modelos import (
     para_json,
 )
 from ..desktop.atualizacao import Atualizador, ErroAtualizacao
-from ..servicos import planilhas
+from ..servicos import pdf_lista, planilhas
 from ..servicos.amigo import ServicoAmigo
 from ..servicos.correio import ServicoCorreio
 from ..servicos.listas import ServicoListas
@@ -58,7 +59,8 @@ _CAMPOS = {"nome": "Nome", "descricao": "Descrição", "numero": "Número", "det
            "quantidade": "Quantidade", "titulo": "Prêmio", "texto": "Texto", "contagem_segundos": "Contagem",
            "setor": "Setor", "email": "E-mail", "mensagem": "Mensagem", "servidor": "Servidor", "porta": "Porta",
            "remetente_email": "E-mail do remetente", "remetente_nome": "Nome do remetente", "destino": "Destino",
-           "usuario": "Usuário", "senha": "Senha"}
+           "usuario": "Usuário", "senha": "Senha",
+           "premios": "O que será sorteado", "data": "Data", "horario": "Horário", "local": "Local", "recado": "Recado"}
 
 
 def _mensagem_validacao(erro: ValidationError) -> str:
@@ -240,6 +242,30 @@ class Api:
     def lista_exportar(self, lista_id: int):
         lista = self._listas.obter(int(lista_id))
         return self._salvar(planilhas.nome_arquivo(f"Lista {lista.nome}"), lambda d: planilhas.exportar_lista(lista, d))
+
+    @endpoint()
+    def lista_pdf_opcoes(self, lista_id: int):
+        return pdf_lista.opcoes_salvas(self._listas.banco, self._listas.obter(int(lista_id)))
+
+    @endpoint(PedidoPdfLista)
+    def lista_pdf(self, dados: PedidoPdfLista):
+        lista = self._listas.obter(dados.lista_id)
+        logo_arq = self._cfg.ui / "assets" / "logo-branca.png"
+        pagina = pdf_lista.montar_html(lista, dados, logo_arq.read_bytes() if logo_arq.is_file() else None)
+        pdf_lista.lembrar(self._listas.banco, dados)
+        nome = planilhas.nome_arquivo(f"Números - {dados.titulo}").removesuffix(".xlsx") + ".pdf"
+        caminho = self._dialogo(30, directory=str(self._cfg.exportacoes), save_filename=nome, file_types=("PDF (*.pdf)",))
+        if not caminho:
+            return None
+        destino = Path(caminho)
+        if destino.suffix.lower() != ".pdf":
+            destino = destino.with_name(destino.name + ".pdf")
+        try:
+            pdf_lista.html_para_pdf(pagina, destino)
+        except PermissionError:
+            raise ErroNegocio("Não consegui gravar: o PDF está aberto em outro programa? Feche e tente de novo.") from None
+        self._arquivos_gerados.add(str(destino))
+        return {"caminho": str(destino), "nome": destino.name}
 
     @endpoint()
     def historico_exportar(self):

@@ -95,6 +95,25 @@ MIGRACOES: list[str] = [
     );
     CREATE INDEX ix_amigo_participante_grupo ON amigo_participante (grupo_id);
     """,
+    # v3 — cada pessoa ganha um código próprio, que nunca se repete, e é por ele que o "já sorteado" é marcado
+    # (nunca pelo número, que pode passar para outra pessoa). Antes era pelo id, que o SQLite reaproveita depois
+    # de uma exclusão: a pessoa nova herdava o prêmio de outra. O histórico não muda: ele guarda número e nome.
+    """
+    ALTER TABLE participante ADD COLUMN codigo TEXT NOT NULL DEFAULT '';
+    UPDATE participante SET codigo = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX ux_participante_codigo ON participante (codigo);
+    CREATE TRIGGER tg_participante_codigo AFTER INSERT ON participante WHEN NEW.codigo = '' BEGIN
+        UPDATE participante SET codigo = lower(hex(randomblob(16))) WHERE id = NEW.id;
+    END;
+
+    ALTER TABLE ganhador ADD COLUMN participante_codigo TEXT NOT NULL DEFAULT '';
+    -- só liga o que comprovadamente é a mesma pessoa: já existia na lista quando ganhou, ou tem o mesmo nome
+    UPDATE ganhador SET participante_codigo = COALESCE((
+           SELECT p.codigo FROM sorteio s JOIN participante p ON p.lista_id = s.lista_id
+            WHERE s.id = ganhador.sorteio_id AND p.id = ganhador.participante_id
+              AND (p.nome = ganhador.nome OR p.criado_em <= s.realizado_em)), '');
+    CREATE INDEX ix_ganhador_codigo ON ganhador (participante_codigo);
+    """,
 ]
 
 

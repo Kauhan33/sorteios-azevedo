@@ -23,9 +23,10 @@ class Listas:
             """
             SELECT l.*,
                    (SELECT COUNT(*) FROM participante p WHERE p.lista_id = l.id) AS total,
-                   (SELECT COUNT(DISTINCT g.participante_id)
-                      FROM ganhador g JOIN sorteio s ON s.id = g.sorteio_id
-                     WHERE s.lista_id = l.id AND s.sem_repetir = 1) AS ganhadores
+                   (SELECT COUNT(*) FROM participante p
+                     WHERE p.lista_id = l.id
+                       AND EXISTS (SELECT 1 FROM ganhador g JOIN sorteio s ON s.id = g.sorteio_id
+                                    WHERE g.participante_codigo = p.codigo AND s.sem_repetir = 1)) AS ganhadores
               FROM lista l
              ORDER BY l.atualizada_em DESC
             """
@@ -75,7 +76,7 @@ class Participantes:
             """
             SELECT p.id, p.lista_id, p.numero, p.nome, p.detalhe,
                    EXISTS (SELECT 1 FROM ganhador g JOIN sorteio s ON s.id = g.sorteio_id
-                            WHERE g.participante_id = p.id AND s.sem_repetir = 1) AS ja_ganhou
+                            WHERE g.participante_codigo = p.codigo AND s.sem_repetir = 1) AS ja_ganhou
               FROM participante p
              WHERE p.lista_id = ?
              ORDER BY p.numero
@@ -139,7 +140,7 @@ class Participantes:
     def elegiveis(con: Con, lista_id: int, sem_repetir: bool) -> list[Participante]:
         filtro = (
             """AND NOT EXISTS (SELECT 1 FROM ganhador g JOIN sorteio s ON s.id = g.sorteio_id
-                                WHERE g.participante_id = p.id AND s.sem_repetir = 1)"""
+                                WHERE g.participante_codigo = p.codigo AND s.sem_repetir = 1)"""
             if sem_repetir
             else ""
         )
@@ -168,8 +169,9 @@ class Sorteios:
         )
         sorteio_id = int(cur.lastrowid)
         con.executemany(
-            "INSERT INTO ganhador (sorteio_id, ordem, participante_id, numero, nome, detalhe) VALUES (?, ?, ?, ?, ?, ?)",
-            [(sorteio_id, g.ordem, g.participante_id, g.numero, g.nome, g.detalhe) for g in s.ganhadores],
+            """INSERT INTO ganhador (sorteio_id, ordem, participante_id, numero, nome, detalhe, participante_codigo)
+               VALUES (?, ?, ?, ?, ?, ?, COALESCE((SELECT codigo FROM participante WHERE id = ?), ''))""",
+            [(sorteio_id, g.ordem, g.participante_id, g.numero, g.nome, g.detalhe, g.participante_id) for g in s.ganhadores],
         )
         return sorteio_id
 
@@ -181,7 +183,10 @@ class Sorteios:
             d.pop("elegiveis_json", None)
             d["sem_repetir"] = bool(d["sem_repetir"])
             gs = con.execute(
-                "SELECT ordem, participante_id, numero, nome, detalhe FROM ganhador WHERE sorteio_id = ? ORDER BY ordem",
+                # o id sai do código: fica vazio se a pessoa foi excluída, mesmo que o id antigo já seja de outra
+                """SELECT ordem, (SELECT p.id FROM participante p WHERE p.codigo = g.participante_codigo) AS participante_id,
+                          numero, nome, detalhe
+                     FROM ganhador g WHERE sorteio_id = ? ORDER BY ordem""",
                 (d["id"],),
             ).fetchall()
             resultado.append(Sorteio(**d, ganhadores=[Ganhador(**dict(g)) for g in gs]))

@@ -148,3 +148,8 @@
 .linha-escolha span { display: grid; }
 .linha-escolha small { color: var(--c-mudo, #8a7d81); }
 .lista-simples { margin: 0; padding-left: 18px; max-height: 40vh; overflow: auto; }
+
+/* Formulário do PDF dos números (Listas) */
+.trio { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; }
+@media (max-width: 640px) { .trio { grid-template-columns: 1fr; } }
+.modal .area[name="premios"], .modal .area[name="recado"] { min-height: 0; }

@@ -75,8 +75,8 @@ Não precisa copiar o banco inteiro. Cada lista e cada grupo de amigo secreto vi
 ## Como usar
 
 1. **Listas**: crie uma lista (ex.: "Confraternização 2026") e adicione as pessoas.
-   - Digite *Nome* e *Detalhe* (setor, empresa…) e tecle **Enter**. O número sai sozinho (1, 2, 3…) ou você informa.
-   - **Colar vários**: uma pessoa por linha. Aceita `Maria`, `Maria; Fiscal`, `12 - Maria; Fiscal` ou colunas coladas do Excel.
+   - Digite *Nome* e *Detalhe* (setor, empresa…) e tecle **Enter**. O número sai sozinho (o próximo livre) ou você informa.
+   - **Colar vários**: uma pessoa por linha; sem número, saem misturados. Aceita `Maria`, `Maria; Fiscal`, `12 - Maria; Fiscal` ou colunas coladas do Excel.
    - **Importar planilha** (.xlsx ou .csv): reconhece colunas *Nº / Nome / Setor* (ou deduz, sem cabeçalho).
    - **Renumerar**: refaz os números sem lacunas (ordem atual, alfabética ou aleatória).
    - **Exportar**: gera um Excel formatado da lista.
@@ -100,6 +100,22 @@ Não precisa copiar o banco inteiro. Cada lista e cada grupo de amigo secreto vi
 
 4. **Histórico**: todos os sorteios, com **Verificar** (refaz o cálculo e prova que o resultado não foi
    alterado) e **Exportar para Excel**.
+
+## Números e ordem da lista
+
+Ao **importar uma planilha** ou **colar vários nomes**, quem vem sem número recebe um **misturado**, mesmo que os nomes
+estejam em ordem alfabética. Número informado na planilha ou no texto é respeitado, e quem já estava na lista não muda.
+Lista trazida de outro computador (`.slista`) mantém os números. Para refazer todos, use **Renumerar**. Na tabela, clique em
+**Nº**, **Nome** ou **Detalhe** para ver em ordem crescente ou decrescente (só muda a tela, não os números).
+
+## PDF dos números (para mandar aos participantes)
+
+Em **Listas**, abra a lista e clique em **PDF dos números**. Preencha o que quiser que apareça: nome do sorteio, o que será
+sorteado (um prêmio por linha), data, horário, local e um recado. Sai um PDF com a marca da Azevedo, todos os participantes
+**em ordem alfabética** (sem diferenciar acento) com o número de cada um, e o setor/detalhe se você quiser. Campos em branco
+não aparecem. Dá para incluir um parágrafo explicando como o sorteio funciona e deixar de fora quem já foi sorteado. O app
+lembra o que você preencheu em cada lista. O PDF é gerado pelo Microsoft Edge (já vem no Windows), sem enviar nada para fora.
+**Os nomes vão no arquivo:** mande só para quem participa.
 
 ## Amigo Secreto
 
