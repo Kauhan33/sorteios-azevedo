@@ -1,5 +1,6 @@
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -148,12 +149,16 @@ def test_planilha_ida_e_volta(servicos, tmp_path):
 # ------------------------------------------------------------------ temas
 def test_temas(servicos):
     _, _, temas = servicos
-    assert any(t["id"] == "azevedo" for t in temas.listar())
-    assert temas.vigente()["cores"]["primaria"] == "#7A1232"
+    assert {"azevedo", "natal"} <= {t["id"] for t in temas.listar()}
+    # sem nada salvo: Natal só em dezembro
+    assert temas.id_vigente(date(2026, 12, 20)) == "natal" and temas.id_vigente(date(2027, 1, 5)) == "azevedo"
+    assert temas.carregar("azevedo")["cores"]["primaria"] == "#7A1232"
+    assert temas.carregar("natal")["palco"]["particulas"]["tipo"] == "neve"
     with pytest.raises(ErroNegocio):
         temas.carregar("../dados")
     temas.salvar_ajustes(AjustesTema(tema_ativo="azevedo", temas_por_mes={"12": "inexistente"}, contagem_segundos=7))
     assert temas.ajustes()["contagem_segundos"] == 7 and temas.ajustes()["temas_por_mes"] == {}
+    assert temas.id_vigente(date(2026, 12, 20)) == "azevedo"  # quem tirou o Natal do calendário continua sem
 
 
 # --------------------------------------------------------------------- api

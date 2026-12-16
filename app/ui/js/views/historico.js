@@ -32,7 +32,10 @@ export async function montar(el) {
                     <li><span class="g-ordem">${g.ordem}º</span><span class="g-num">${g.numero}</span><b>${g.nome}</b>${g.detalhe ? html`<small>${g.detalhe}</small>` : ''}</li>`)}
                 </ol>
               </div>
-              <button class="btn btn-fantasma" data-verificar="${s.id}" title="Refazer o cálculo e conferir">${icone('escudo')} Verificar</button>
+              <div class="evento-acoes">
+                <button class="btn btn-secundario" data-comprovante="${s.id}" title="PDF com os ganhadores, para enviar aos participantes">${icone('pdf')} Comprovante</button>
+                <button class="btn btn-fantasma" data-verificar="${s.id}" title="Refazer o cálculo e conferir">${icone('escudo')} Verificar</button>
+              </div>
             </article>`)}
         </div>` : html`
         <div class="cartao"><div class="vazio"><div class="vazio-ic">${icone('historico')}</div><h3>Nada por aqui ainda</h3><p>Assim que o primeiro sorteio acontecer, ele aparece nesta linha do tempo.</p></div></div>`}
@@ -62,7 +65,22 @@ export async function montar(el) {
     });
   }
 
+  async function comprovante(id) {
+    const s = hist.find((x) => x.id === id);
+    const r = await modal({
+      titulo: 'Comprovante do resultado',
+      texto: `PDF com a marca da Azevedo: prêmio, ${s.ganhadores.length > 1 ? 'ganhadores' : 'quem ganhou'}, data e os dados para conferir o sorteio.`,
+      corpo: html`
+        <label class="alternador"><input type="checkbox" name="concorrentes">
+          <div><b>Incluir a lista de quem concorreu</b><small>${plural(s.total_elegiveis, 'nome', 'nomes')} com os números, em ordem alfabética.</small></div></label>`,
+      botoes: [{ rotulo: 'Cancelar', classe: 'btn-fantasma' }, { rotulo: 'Gerar PDF', classe: 'btn-primario', enviar: true, icone: 'pdf' }],
+      aoEnviar: async (d) => (await api.sorteio_comprovante({ sorteio_id: id, incluir_concorrentes: 'concorrentes' in d })) ?? {},
+    });
+    if (r?.caminho) toast(`PDF gerado: ${r.nome}`, { duracao: 10000, acao: { rotulo: 'Abrir', fn: () => api.abrir_arquivo(r.caminho).catch(erro) } });
+  }
+
   const off = [
+    on(el, 'click', '[data-comprovante]', (_, b) => comprovante(+b.dataset.comprovante).catch(erro)),
     on(el, 'click', '[data-verificar]', (_, b) => verificar(+b.dataset.verificar).catch(erro)),
     on(el, 'click', '[data-acao=exportar]', async () => {
       try {

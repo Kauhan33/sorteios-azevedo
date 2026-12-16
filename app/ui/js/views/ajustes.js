@@ -34,7 +34,7 @@ export async function montar(el) {
               </button>`)}
             <div class="tema-cartao novo">
               ${icone('paleta')}<b>Novos temas</b>
-              <small>Na pasta de temas, copie a pasta <span class="mono">azevedo</span>, renomeie (ex.: <span class="mono">natal</span>) e edite o <span class="mono">tema.json</span>. Ele aparece aqui ao reabrir o app.</small>
+              <small>Na pasta de temas, copie a pasta <span class="mono">azevedo</span>, renomeie (ex.: <span class="mono">pascoa</span>) e edite o <span class="mono">tema.json</span>. Ele aparece aqui ao reabrir o app.</small>
               <button type="button" class="btn btn-secundario" id="pasta-temas">${icone('pasta')} Abrir pasta de temas</button>
             </div>
           </div></div>

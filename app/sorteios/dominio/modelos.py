@@ -247,6 +247,13 @@ class PedidoPdfLista(Entrada):
         return v
 
 
+class PedidoComprovante(Entrada):
+    """PDF com o resultado de um sorteio já feito."""
+
+    sorteio_id: int
+    incluir_concorrentes: bool = False
+
+
 class LoteAmigos(Entrada):
     grupo_id: int
     texto: str = Field(min_length=1, max_length=500_000)

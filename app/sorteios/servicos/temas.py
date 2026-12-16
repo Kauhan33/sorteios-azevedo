@@ -5,7 +5,8 @@ tema (fundo, logo) ficam na mesma pasta e são citadas como ``"arquivo:x.png"``;
 viram data URLs ao serem enviadas para a interface.
 
 O tema em uso é: o tema marcado para o mês atual (se houver) → senão o
-tema ativo escolhido nos ajustes → senão "azevedo".
+tema ativo escolhido nos ajustes → senão "azevedo". Enquanto ninguém salvar
+os ajustes, dezembro já vem marcado com o tema de Natal.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from ..infra.repositorios import Ajustes
 
 log = logging.getLogger(__name__)
 PADRAO = "azevedo"
-AJUSTES_PADRAO = AjustesTema(tema_ativo=PADRAO).model_dump()
+AJUSTES_PADRAO = AjustesTema(tema_ativo=PADRAO, temas_por_mes={"12": "natal"}).model_dump()
 
 
 class ServicoTemas:

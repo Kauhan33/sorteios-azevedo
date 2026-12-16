@@ -32,6 +32,7 @@ from ..dominio.modelos import (
     PedidoExportarLista,
     PedidoExportarPacote,
     PedidoPdfLista,
+    PedidoComprovante,
     LoteParticipantes,
     NovaLista,
     NovoAmigo,
@@ -44,7 +45,7 @@ from ..dominio.modelos import (
     para_json,
 )
 from ..desktop.atualizacao import Atualizador, ErroAtualizacao
-from ..servicos import pdf_lista, planilhas
+from ..servicos import novidades, pdf_lista, pdf_resultado, planilhas
 from ..servicos.amigo import ServicoAmigo
 from ..servicos.correio import ServicoCorreio
 from ..servicos.listas import ServicoListas
@@ -146,7 +147,13 @@ class Api:
             "temas": self._temas.listar(),
             "ajustes": self._temas.ajustes(),
             "resumo": self._sorteios.resumo(),
+            "novidades": novidades.pendentes(self._listas.banco, __version__),
         }
+
+    @endpoint()
+    def novidades_vistas(self) -> bool:
+        novidades.marcar_vistas(self._listas.banco, __version__)
+        return True
 
     @endpoint()
     def resumo(self) -> dict[str, int]:
@@ -250,10 +257,23 @@ class Api:
     @endpoint(PedidoPdfLista)
     def lista_pdf(self, dados: PedidoPdfLista):
         lista = self._listas.obter(dados.lista_id)
-        logo_arq = self._cfg.ui / "assets" / "logo-branca.png"
-        pagina = pdf_lista.montar_html(lista, dados, logo_arq.read_bytes() if logo_arq.is_file() else None)
+        pagina = pdf_lista.montar_html(lista, dados, self._logo_pdf())
         pdf_lista.lembrar(self._listas.banco, dados)
-        nome = planilhas.nome_arquivo(f"Números - {dados.titulo}").removesuffix(".xlsx") + ".pdf"
+        return self._salvar_pdf(f"Números - {dados.titulo}", pagina)
+
+    @endpoint(PedidoComprovante)
+    def sorteio_comprovante(self, dados: PedidoComprovante):
+        sorteio, elegiveis = self._sorteios.elegiveis_de(dados.sorteio_id)
+        integro = self._sorteios.verificar(dados.sorteio_id)["valido"]
+        pagina = pdf_resultado.montar_html(sorteio, elegiveis, integro, self._logo_pdf(), dados.incluir_concorrentes)
+        return self._salvar_pdf(f"Resultado - {sorteio.titulo or sorteio.lista_nome}", pagina)
+
+    def _logo_pdf(self) -> bytes | None:
+        arq = self._cfg.ui / "assets" / "logo-branca.png"
+        return arq.read_bytes() if arq.is_file() else None
+
+    def _salvar_pdf(self, base: str, pagina: str) -> dict[str, str] | None:
+        nome = planilhas.nome_arquivo(base).removesuffix(".xlsx") + ".pdf"
         caminho = self._dialogo(30, directory=str(self._cfg.exportacoes), save_filename=nome, file_types=("PDF (*.pdf)",))
         if not caminho:
             return None

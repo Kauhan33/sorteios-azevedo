@@ -137,6 +137,17 @@ function atualizarApp() {
   });
 }
 
+/** Uma vez, na primeira abertura depois de atualizar. */
+async function mostrarNovidades({ versao, itens }) {
+  await modal({
+    titulo: `Atualizado para a versão ${versao}`,
+    texto: 'O que mudou:',
+    corpo: html`<ul class="novidades">${itens.map((n) => html`<li>${n}</li>`)}</ul>`,
+    botoes: [{ rotulo: 'Entendi', classe: 'btn-primario', valor: true }],
+  });
+  await api.novidades_vistas();
+}
+
 async function iniciar() {
   montarMenu();
   controlesJanela();
@@ -149,6 +160,7 @@ async function iniciar() {
     aplicarTema(dados.tema);
     $('#versao').textContent = `Versão ${dados.versao} · Azevedo Contábil`;
     await ir('inicio');
+    if (dados.novidades) mostrarNovidades(dados.novidades).catch(erro);
   } catch (e) {
     erro(e);
   } finally {

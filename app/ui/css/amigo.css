@@ -153,3 +153,6 @@
 .trio { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 10px; }
 @media (max-width: 640px) { .trio { grid-template-columns: 1fr; } }
 .modal .area[name="premios"], .modal .area[name="recado"] { min-height: 0; }
+
+/* Aviso do que mudou depois de atualizar */
+.novidades { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; color: var(--texto-2); }

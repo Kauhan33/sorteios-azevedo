@@ -1,0 +1,29 @@
+{
+  "nome": "Natal Azevedo",
+  "descricao": "Vermelho, verde-pinheiro e dourado, com neve caindo no palco. Entra sozinho em dezembro.",
+  "versao": 1,
+  "cores": {
+    "primaria": "#8E1620",
+    "primaria-forte": "#640C14",
+    "primaria-suave": "#F8E8E9",
+    "acento": "#D2A23C",
+    "acento-claro": "#F6E2A6",
+    "neutra": "#707070",
+    "palco-fundo": "#03110B",
+    "palco-texto": "#FFFFFF"
+  },
+  "palco": {
+    "logo": "assets/logo-branca.png",
+    "simbolo": "assets/simbolo-branco.png",
+    "imagem_fundo": null,
+    "ondas": ["#A31D2A", "#0D4A2F", "#E3BC55"],
+    "particulas": { "tipo": "neve", "cores": ["#FFFFFF", "#E8F4FF", "#F6E2A6"], "quantidade": 170 },
+    "confete": ["#B3202E", "#12704A", "#E3BC55", "#F6E2A6", "#FFFFFF"],
+    "frases": {
+      "preparo": "Chegou o Natal",
+      "contagem": ["Quem será?", "O presente está chegando…", "Segura a emoção!", "Respira fundo…", "É agora!"],
+      "roleta": "Sorteando o presente",
+      "vitoria": "Parabéns e boas festas!"
+    }
+  }
+}

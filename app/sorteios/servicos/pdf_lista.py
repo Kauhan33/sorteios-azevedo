@@ -55,10 +55,6 @@ def montar_html(lista: Lista, opcoes: PedidoPdfLista, logo: bytes | None, agora_
         raise ErroNegocio("Não há ninguém para colocar no PDF. Adicione participantes à lista.")
     premios = [l.strip() for l in opcoes.premios.splitlines() if l.strip()]
     detalhe = opcoes.mostrar_detalhe and any(p.detalhe for p in pessoas)
-    agora_txt = agora_txt or f"{datetime.now():%d/%m/%Y às %H:%M}"
-
-    cabecalho = (f'<img src="data:image/png;base64,{base64.b64encode(logo).decode()}" alt="Azevedo Contábil">'
-                 if logo else '<b class="sem-logo">Azevedo Contábil</b>')
     fichas = [("Data do sorteio", data_por_extenso(opcoes.data)), ("Horário", opcoes.horario), ("Local", opcoes.local),
               ("Participantes", str(len(pessoas)))]
     if premios:
@@ -81,8 +77,24 @@ def montar_html(lista: Lista, opcoes: PedidoPdfLista, logo: bytes | None, agora_
                 "(ninguém escolhe quem ganha) e fica registrado com um código de verificação, que permite conferir depois "
                 "que nada foi alterado.</p></section>")
 
+    corpo = f"""<h1>{e(opcoes.titulo)}</h1>
+<div class="sub">Lista de participantes e seus números · em ordem alfabética</div>
+{premios_html}
+<div class="fichas">{fichas_html}</div>
+{recado_html}
+<table><thead><tr><th class="num">Nº</th><th>Nome</th>{'<th>Setor / detalhe</th>' if detalhe else ''}</tr></thead>
+<tbody>{linhas}</tbody></table>
+{como}"""
+    return pagina(opcoes.titulo, corpo, logo, agora_txt)
+
+
+def pagina(titulo: str, corpo: str, logo: bytes | None, agora_txt: str | None = None) -> str:
+    """Moldura dos PDFs do app: A4, marca no topo, rodapé com data e número da página. O corpo já vem escapado."""
+    agora_txt = agora_txt or f"{datetime.now():%d/%m/%Y às %H:%M}"
+    cabecalho = (f'<img src="data:image/png;base64,{base64.b64encode(logo).decode()}" alt="Azevedo Contábil">'
+                 if logo else '<b class="sem-logo">Azevedo Contábil</b>')
     return f"""<!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>{e(opcoes.titulo)}</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>{html.escape(titulo)}</title>
 <style>
 @page {{ size: A4; margin: 12mm 12mm 17mm;
   @bottom-left {{ content: "Azevedo Contábil · Sorteios"; font: 8pt "Segoe UI", Arial, sans-serif; color: #8a7d81; }}
@@ -114,16 +126,18 @@ tbody tr:nth-child(even) td {{ background: #faf6f7; }}
 th.num {{ color: #fff; font-size: 8.5pt; }}
 .det {{ color: #5d5558; width: 34%; }}
 .como {{ margin-top: 14px; border-top: 2px solid {OURO}; padding-top: 8px; font-size: 9pt; color: #5d5558; break-inside: avoid; }}
+.vencedores {{ margin-bottom: 12px; }}
+.vencedor {{ display: flex; align-items: center; gap: 16px; background: #FBF4E1; border: 1px solid #EFDDAA; border-radius: 10px; padding: 10px 18px; margin-bottom: 6px; break-inside: avoid; }}
+.vencedor .n {{ font-size: 24pt; font-weight: 700; color: {BORDO}; min-width: 64px; text-align: center; }}
+.vencedor b {{ display: block; font-size: 16pt; color: #1e191b; overflow-wrap: anywhere; }}
+.vencedor small {{ display: block; color: #5d5558; }}
+.selo {{ text-align: center; border-radius: 8px; padding: 7px 12px; margin-bottom: 12px; font-weight: 600; background: #EAF6EE; border: 1px solid #BFE3CB; color: #1D6B3A; break-inside: avoid; }}
+.selo.falha {{ background: #FDECEC; border-color: #F2BDBD; color: #9B1C1C; }}
+.codigo {{ font-family: Consolas, "Courier New", monospace; font-size: 8pt; overflow-wrap: anywhere; color: #1e191b; }}
+.concorrentes {{ margin-top: 14px; }}
 </style></head><body>
 <header>{cabecalho}</header>
-<h1>{e(opcoes.titulo)}</h1>
-<div class="sub">Lista de participantes e seus números · em ordem alfabética</div>
-{premios_html}
-<div class="fichas">{fichas_html}</div>
-{recado_html}
-<table><thead><tr><th class="num">Nº</th><th>Nome</th>{'<th>Setor / detalhe</th>' if detalhe else ''}</tr></thead>
-<tbody>{linhas}</tbody></table>
-{como}
+{corpo}
 </body></html>"""
 
 

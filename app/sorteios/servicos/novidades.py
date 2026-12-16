@@ -1,0 +1,46 @@
+"""Aviso "o que mudou", mostrado uma vez na primeira abertura depois de atualizar.
+
+Ao publicar uma versão, acrescente aqui o que a pessoa vai notar. A chave é a mesma de ``__version__``.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from ..infra.banco import Banco
+from ..infra.repositorios import Ajustes
+
+_CHAVE = "versao_vista"
+
+NOVIDADES: dict[str, list[str]] = {
+    "1.4.0": [
+        "Tema de Natal, com neve no palco. Em dezembro ele entra sozinho (dá para trocar em Temas e ajustes).",
+        "Comprovante do resultado em PDF, no Histórico: ganhadores, prêmio, data e os dados para conferir.",
+        "Este aviso: depois de cada atualização, o app conta o que mudou.",
+    ],
+}
+
+
+def _ordem(versao: str) -> tuple[int, ...]:
+    return tuple(int(n) for n in versao.split(".") if n.isdigit())
+
+
+def pendentes(banco: Banco, versao: str) -> dict[str, Any] | None:
+    """O que ainda não foi mostrado. Instalação nova (banco vazio) não recebe aviso."""
+    with banco.leitura() as con:
+        visto = Ajustes.ler(con).get(_CHAVE)
+        em_uso = any(con.execute(f"SELECT 1 FROM {t} LIMIT 1").fetchone() for t in ("lista", "sorteio", "amigo_grupo", "ajuste"))
+    if visto == versao:
+        return None
+    if visto:
+        novas = sorted((v for v in NOVIDADES if _ordem(str(visto)) < _ordem(v) <= _ordem(versao)), key=_ordem, reverse=True)
+    else:  # quem vem de uma versão que ainda não guardava isto: mostra só a atual
+        novas = [versao] if em_uso and versao in NOVIDADES else []
+    if not novas:
+        marcar_vistas(banco, versao)
+        return None
+    return {"versao": versao, "itens": [item for v in novas for item in NOVIDADES[v]]}
+
+
+def marcar_vistas(banco: Banco, versao: str) -> None:
+    with banco.transacao() as con:
+        Ajustes.gravar(con, {_CHAVE: versao})

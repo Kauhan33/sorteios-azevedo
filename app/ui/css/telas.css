@@ -168,3 +168,5 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 6
 .mes { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--texto-2); }
 .mes em { font-style: normal; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: var(--c-primaria); color: #fff; margin-left: 4px; }
 .mes .selecao { height: 38px; }
+
+.evento-acoes { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }

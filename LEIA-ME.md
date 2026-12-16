@@ -161,15 +161,27 @@ Aba própria no menu (atalho `Ctrl+6`), separada dos sorteios de números.
   (sem viés). Não depende do `random` do Python, então qualquer um pode refazer o cálculo
   (`app/sorteios/servicos/motor.py`).
 
+## Comprovante do resultado
+
+No **Histórico**, o botão **Comprovante** gera um PDF daquele sorteio com a marca da Azevedo: prêmio, ganhadores, data, lista,
+quantidade de concorrentes, o resultado da verificação, a semente e a impressão digital. Se quiser, inclui a lista de quem
+concorreu (aí os nomes vão no arquivo: mande só para quem participa).
+
+## Aviso de novidades
+
+Na primeira abertura depois de atualizar, o app mostra o que mudou (uma vez). Os textos ficam em
+`app/sorteios/servicos/novidades.py`; **ao publicar uma versão, acrescente a entrada dela** (um teste cobra isso).
+
 ## Temas mensais
 
 O tema muda cores do app, fundo do palco (ondas e partículas), confetes e frases.
-Hoje existe só o **Azevedo Clássico** (`temas/azevedo`). Para criar o tema de um mês:
+Há o **Azevedo Clássico** (`temas/azevedo`) e o **Natal Azevedo** (`temas/natal`, neve no palco). Enquanto ninguém salvar os
+ajustes, dezembro usa o de Natal; para outro, escolha em **Temas e ajustes → Calendário**. Para criar o tema de um mês:
 
-1. Copie a pasta `temas/azevedo` para, por exemplo, `temas/natal`. Na versão instalada, a pasta de temas é
+1. Copie a pasta `temas/azevedo` para, por exemplo, `temas/pascoa`. Na versão instalada, a pasta de temas é
    `%LOCALAPPDATA%\SorteiosAzevedo\temas` (botão **Abrir pasta de temas**); os temas oficiais são
    atualizados a cada instalação, então dê ao tema novo um nome próprio.
-2. Edite o `temas/natal/tema.json`:
+2. Edite o `temas/pascoa/tema.json`:
    - `nome`, `descricao`;
    - `cores`: `primaria`, `primaria-forte`, `primaria-suave`, `acento`, `acento-claro`, `palco-fundo`…;
    - `palco.ondas`: 3 cores (fita clara, fita escura, filete);
