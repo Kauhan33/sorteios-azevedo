@@ -119,6 +119,25 @@ MIGRACOES: list[str] = [
     ALTER TABLE lista ADD COLUMN premios TEXT NOT NULL DEFAULT '';
     ALTER TABLE ganhador ADD COLUMN premio TEXT NOT NULL DEFAULT '';
     """,
+    # v5 — "sortear de novo": guarda quem saiu e a semente usada para escolher o substituto, na ordem em que aconteceu
+    """
+    CREATE TABLE anulado (
+        sorteio_id INTEGER NOT NULL REFERENCES sorteio (id) ON DELETE CASCADE,
+        seq        INTEGER NOT NULL,
+        ordem      INTEGER NOT NULL,
+        numero     INTEGER NOT NULL,
+        nome       TEXT NOT NULL,
+        detalhe    TEXT NOT NULL DEFAULT '',
+        premio     TEXT NOT NULL DEFAULT '',
+        semente    TEXT NOT NULL,
+        anulado_em TEXT NOT NULL,
+        PRIMARY KEY (sorteio_id, seq)
+    );
+    -- vale também para quem apaga o sorteio por fora, com as chaves estrangeiras desligadas
+    CREATE TRIGGER tg_sorteio_apaga_anulados AFTER DELETE ON sorteio BEGIN
+        DELETE FROM anulado WHERE sorteio_id = OLD.id;
+    END;
+    """,
 ]
 
 

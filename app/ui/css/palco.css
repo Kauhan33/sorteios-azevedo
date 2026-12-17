@@ -187,3 +187,8 @@
 .revela-premio svg { width: 1.1em; height: 1.1em; flex: none; }
 .chip em { font-style: normal; color: var(--c-acento-claro); opacity: .85; margin-left: 6px; }
 .chip.mais { padding: 7px 16px; color: rgb(255 255 255 / .6); }
+
+/* "Sortear de novo": só aparece com um ganhador na tela */
+.palco-refazer { display: none; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border-radius: 99px; border: 1px solid rgb(255 255 255 / .2); background: rgb(255 255 255 / .06); color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .2s; }
+.palco-refazer:hover { background: rgb(255 255 255 / .16); }
+.palco.fase-revelacao .palco-refazer { display: inline-flex; margin-left: auto; margin-right: 12px; }

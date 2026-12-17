@@ -191,7 +191,7 @@ def exportar_historico(sorteios: list[Sorteio], destino: str | Path) -> Path:
     cab = _estilo_cabecalho(
         ws,
         [("Sorteio", 10), ("Data", 18), ("Lista", 28), ("Prêmio", 28), ("Ordem", 8),
-         ("Número", 10), ("Ganhador", 36), ("Detalhe", 24), ("Elegíveis", 11), ("Semente (auditoria)", 70)],
+         ("Número", 10), ("Ganhador", 36), ("Detalhe", 24), ("Elegíveis", 11), ("Semente (auditoria)", 70), ("Sorteado de novo (não levou)", 40)],
         "Histórico de sorteios",
         f"Azevedo Contábil · exportado em {datetime.now():%d/%m/%Y %H:%M}",
     )
@@ -201,13 +201,14 @@ def exportar_historico(sorteios: list[Sorteio], destino: str | Path) -> Path:
             r += 1
             data = datetime.fromisoformat(s.realizado_em).strftime("%d/%m/%Y %H:%M")
             for c, v in enumerate(
-                [s.id, data, s.lista_nome, g.premio or s.titulo, g.ordem, g.numero, g.nome, g.detalhe, s.total_elegiveis, s.semente],
+                [s.id, data, s.lista_nome, g.premio or s.titulo, g.ordem, g.numero, g.nome, g.detalhe, s.total_elegiveis, s.semente,
+                 "; ".join(f"{a.nome} (nº {a.numero})" for a in s.anulados if a.ordem == g.ordem)],
                 start=1,
             ):
                 ws.cell(row=r, column=c, value=v)
-    _zebra(ws, cab + 1, r, 10)
+    _zebra(ws, cab + 1, r, 11)
     if r > cab:
-        ws.auto_filter.ref = f"A{cab}:J{r}"
+        ws.auto_filter.ref = f"A{cab}:K{r}"
     destino = Path(destino)
     wb.save(destino)
     return destino

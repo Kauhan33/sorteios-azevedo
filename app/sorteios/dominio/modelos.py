@@ -51,6 +51,19 @@ class Ganhador:
 
 
 @dataclass(slots=True)
+class Anulado:
+    """Quem foi sorteado e não levou: o nome saiu e outra pessoa foi sorteada no lugar."""
+
+    ordem: int
+    numero: int
+    nome: str
+    detalhe: str
+    premio: str
+    semente: str  # usada para escolher o substituto
+    anulado_em: str
+
+
+@dataclass(slots=True)
 class Sorteio:
     id: int
     lista_id: int | None
@@ -64,6 +77,7 @@ class Sorteio:
     total_elegiveis: int
     realizado_em: str
     ganhadores: list[Ganhador] = field(default_factory=list)
+    anulados: list[Anulado] = field(default_factory=list)  # na ordem em que aconteceram
     # Amostra de nomes para a animação da roleta (não é gravada).
     roleta: list[dict[str, Any]] = field(default_factory=list)
 
@@ -174,6 +188,14 @@ class PedidoSorteio(Entrada):
     sem_repetir: bool = True
     # um ganhador para cada prêmio, na ordem; quando vem preenchido, manda na quantidade
     premios: list[Annotated[str, Field(min_length=1, max_length=MAX_PREMIO)]] = Field(default_factory=list, max_length=MAX_PREMIOS)
+
+
+class PedidoRefazer(Entrada):
+    """Sortear de novo um dos ganhadores. O número confirma quem está saindo (evita repetir o pedido sem querer)."""
+
+    sorteio_id: int
+    ordem: int = Field(ge=1)
+    numero: int
 
 
 class AjustesTema(Entrada):

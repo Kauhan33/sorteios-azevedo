@@ -36,6 +36,13 @@ def montar_html(sorteio: Sorteio, elegiveis: list[dict[str, Any]], integro: bool
     selo = ('<div class="selo">✓ Conferido: refazendo o sorteio com os dados gravados, o resultado é o mesmo.</div>' if integro else
             '<div class="selo falha">Atenção: o cálculo refeito não bate com o registro. Procure o TI antes de divulgar.</div>')
 
+    # sem o nome: o comprovante vai para os participantes
+    refeito = ""
+    if sorteio.anulados:
+        quem = ", ".join((f"{a.ordem}º sorteado, " if varios else "") + f"nº {a.numero}" for a in sorteio.anulados)
+        refeito = ('<p>Houve novo sorteio porque o primeiro nome não pôde levar (' + e(quem) + '). Cada um usou uma semente nova: '
+                   + " ".join(f'<span class="codigo">{e(a.semente)}</span>' for a in sorteio.anulados) + "</p>")
+
     concorrentes = ""
     if incluir_concorrentes:
         linhas = "".join(f'<tr><td class="num">{p.numero}</td><td>{e(p.nome)}</td></tr>'
@@ -53,6 +60,6 @@ def montar_html(sorteio: Sorteio, elegiveis: list[dict[str, Any]], integro: bool
 Fisher-Yates com HMAC-SHA256). Com a mesma semente e a mesma lista, o resultado é sempre o mesmo; o botão Verificar, no
 Histórico do app, refaz essa conta.</p>
 <p>Semente: <span class="codigo">{e(sorteio.semente)}</span></p>
-<p>Impressão digital (SHA-256) da lista: <span class="codigo">{e(sorteio.impressao)}</span></p></section>
+<p>Impressão digital (SHA-256) da lista: <span class="codigo">{e(sorteio.impressao)}</span></p>{refeito}</section>
 {concorrentes}"""
     return pagina(f"Comprovante - {titulo}", corpo, logo, agora_txt)

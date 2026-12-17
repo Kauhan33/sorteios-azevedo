@@ -31,6 +31,9 @@ export async function montar(el) {
                   ${s.ganhadores.map((g) => html`
                     <li><span class="g-ordem">${g.ordem}º</span><span class="g-num">${g.numero}</span><b>${g.nome}</b>${g.detalhe ? html`<small>${g.detalhe}</small>` : ''}${g.premio && g.premio !== s.titulo ? html`<em class="g-premio">${g.premio}</em>` : ''}</li>`)}
                 </ol>
+                ${s.anulados.length ? html`
+                  <ul class="anulados">${s.anulados.map((a) => html`
+                    <li>${icone('atualizar')} <span><s>${a.nome}</s> (nº ${a.numero})${s.ganhadores.length > 1 ? ` era o ${a.ordem}º ganhador` : ''}: não levou, sorteado de novo às ${new Date(a.anulado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}.</span></li>`)}</ul>` : ''}
               </div>
               <div class="evento-acoes">
                 <button class="btn btn-secundario" data-comprovante="${s.id}" title="PDF com os ganhadores, para enviar aos participantes">${icone('pdf')} Comprovante</button>
@@ -60,6 +63,8 @@ export async function montar(el) {
         </div>
         <label class="campo"><span>Semente (gerada pelo gerador criptográfico do Windows)</span><div class="mono caixa-mono">${s.semente}</div></label>
         <label class="campo"><span>Impressão digital SHA-256 da lista de concorrentes</span><div class="mono caixa-mono">${s.impressao}</div></label>
+        ${s.anulados.map((a) => html`
+          <label class="campo"><span>Semente do novo sorteio no lugar do nº ${a.numero}</span><div class="mono caixa-mono">${a.semente}</div></label>`)}
         <small class="mudo">Método: Fisher-Yates com índices HMAC-SHA256(semente, posição) e amostragem por rejeição. Detalhes em LEIA-ME.md.</small>`,
       botoes: [{ rotulo: 'Fechar', classe: 'btn-primario', valor: true }],
     });

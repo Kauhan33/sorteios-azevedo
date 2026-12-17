@@ -9,7 +9,7 @@ import json
 import sqlite3
 from typing import Any
 
-from ..dominio.modelos import AmigoGrupo, AmigoParticipante, Ganhador, Lista, Participante, Sorteio
+from ..dominio.modelos import AmigoGrupo, AmigoParticipante, Anulado, Ganhador, Lista, Participante, Sorteio
 from .banco import agora
 
 Con = sqlite3.Connection
@@ -187,7 +187,26 @@ class Sorteios:
             [(sorteio_id, g.ordem, g.participante_id, g.numero, g.nome, g.detalhe, g.premio, g.participante_id)
              for g in s.ganhadores],
         )
+        for a in s.anulados:
+            Sorteios.anular(con, sorteio_id, a)
         return sorteio_id
+
+    @staticmethod
+    def anular(con: Con, sorteio_id: int, a: Anulado) -> None:
+        con.execute(
+            """INSERT INTO anulado (sorteio_id, seq, ordem, numero, nome, detalhe, premio, semente, anulado_em)
+               VALUES (?, (SELECT COUNT(*) + 1 FROM anulado WHERE sorteio_id = ?), ?, ?, ?, ?, ?, ?, ?)""",
+            (sorteio_id, sorteio_id, a.ordem, a.numero, a.nome, a.detalhe, a.premio, a.semente, a.anulado_em),
+        )
+
+    @staticmethod
+    def trocar_ganhador(con: Con, sorteio_id: int, g: Ganhador) -> None:
+        con.execute(
+            """UPDATE ganhador SET participante_id = ?, numero = ?, nome = ?, detalhe = ?,
+                      participante_codigo = COALESCE((SELECT codigo FROM participante WHERE id = ?), '')
+                WHERE sorteio_id = ? AND ordem = ?""",
+            (g.participante_id, g.numero, g.nome, g.detalhe, g.participante_id, sorteio_id, g.ordem),
+        )
 
     @staticmethod
     def _montar(con: Con, linhas: list[sqlite3.Row]) -> list[Sorteio]:
@@ -203,7 +222,13 @@ class Sorteios:
                      FROM ganhador g WHERE sorteio_id = ? ORDER BY ordem""",
                 (d["id"],),
             ).fetchall()
-            resultado.append(Sorteio(**d, ganhadores=[Ganhador(**dict(g)) for g in gs]))
+            anulados = con.execute(
+                """SELECT ordem, numero, nome, detalhe, premio, semente, anulado_em
+                     FROM anulado WHERE sorteio_id = ? ORDER BY seq""",
+                (d["id"],),
+            ).fetchall()
+            resultado.append(Sorteio(**d, ganhadores=[Ganhador(**dict(g)) for g in gs],
+                                     anulados=[Anulado(**dict(a)) for a in anulados]))
         return resultado
 
     @staticmethod

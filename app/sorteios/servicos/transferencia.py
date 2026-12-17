@@ -13,6 +13,7 @@ import hashlib
 import json
 import sqlite3
 from datetime import datetime
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Literal
 
@@ -20,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .. import __version__
 from ..dominio.modelos import (
+    Anulado,
     ErroNegocio,
     Ganhador,
     Sorteio,
@@ -64,6 +66,16 @@ class _Ganh(_Base):
     premio: str = Field(default="", max_length=120)
 
 
+class _Anulado(_Base):
+    ordem: int = Field(ge=1)
+    numero: int
+    nome: str = Field(max_length=120)
+    detalhe: str = Field(default="", max_length=120)
+    premio: str = Field(default="", max_length=120)
+    semente: str = Field(min_length=1, max_length=200)
+    anulado_em: str = Field(max_length=40)
+
+
 class _Elegivel(_Base):
     id: int | None = None
     numero: int
@@ -82,6 +94,7 @@ class _SorteioLista(_Base):
     realizado_em: str = Field(max_length=40)
     elegiveis: list[_Elegivel]
     ganhadores: list[_Ganh]
+    anulados: list[_Anulado] = Field(default_factory=list, max_length=MAX_PESSOAS)
 
 
 class _DadosLista(_Base):
@@ -234,6 +247,7 @@ class ServicoTransferencia:
                         "ganhadores": [{"ordem": g.ordem, "participante_id": g.participante_id, "numero": g.numero,
                                         "nome": g.nome, "detalhe": g.detalhe, "premio": g.premio}
                                        for g in s.ganhadores],
+                        "anulados": [asdict(a) for a in s.anulados],
                     })
         dados = {
             "nome": lista.nome, "descricao": lista.descricao, "premios": lista.premios, "criada_em": lista.criada_em,
@@ -261,6 +275,7 @@ class ServicoTransferencia:
                 realizado_em=s.realizado_em,
                 ganhadores=[Ganhador(ordem=g.ordem, participante_id=novos.get(g.participante_id) if g.participante_id is not None else None,
                                      numero=g.numero, nome=g.nome, detalhe=g.detalhe, premio=g.premio) for g in s.ganhadores],
+                anulados=[Anulado(**a.model_dump()) for a in s.anulados],
             )
             # O instantâneo dos elegíveis é guardado como veio: é ele que a verificação refaz.
             Sorteios.inserir(con, registro, [e.model_dump() for e in s.elegiveis])

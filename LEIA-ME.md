@@ -175,6 +175,14 @@ Em **Listas**, a faixa **Prêmios** guarda o que será sorteado naquela lista (u
 Há dois tempos, de 3 a 30 segundos: o do **1º ganhador** e o **do 2º em diante**. Escolha em *Preparar sorteio* (vale para aquele
 sorteio) ou em *Temas e ajustes → Palco* (padrão). No palco, a lista de quem já saiu mostra os mais recentes; o resto vira "+N antes".
 
+## Sortear de novo (quando a pessoa não pode ganhar)
+
+Com o ganhador na tela, clique em **Sortear de novo** (ou tecla `R`) e confirme. Sai só aquele ganhador: outra pessoa é sorteada
+no lugar, com o mesmo prêmio, e os demais ficam como estão. Quem saiu não volta neste sorteio, mas continua podendo ganhar nos
+próximos. A troca fica registrada: o Histórico mostra quem não levou, a planilha tem uma coluna para isso, o comprovante avisa que
+houve novo sorteio (sem o nome, só o número) e **Verificar** refaz também essa etapa. Só dá para fazer no palco, antes de passar
+para o próximo.
+
 ## Comprovante do resultado
 
 No **Histórico**, o botão **Comprovante** gera um PDF daquele sorteio com a marca da Azevedo: prêmio, ganhadores, data, lista,

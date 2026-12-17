@@ -4,12 +4,36 @@ from __future__ import annotations
 import secrets
 from dataclasses import asdict
 
-from ..dominio.modelos import ErroNegocio, Ganhador, PedidoSorteio, Sorteio
+from ..dominio.modelos import (
+    Anulado,
+    ErroNegocio,
+    Ganhador,
+    PedidoRefazer,
+    PedidoSorteio,
+    Sorteio,
+)
 from ..infra.banco import Banco, agora
 from ..infra.repositorios import Listas, Participantes, Sorteios
 from . import motor
 
 TAMANHO_ROLETA = 60
+
+
+def _refazer_passos(sorteio: Sorteio, elegiveis: list[dict]) -> tuple[list[dict], bool]:
+    """Repete o sorteio e cada "sortear de novo", na ordem. Devolve os ganhadores e se o registro bate."""
+    atuais = motor.escolher(elegiveis, sorteio.semente, sorteio.quantidade)
+    fora: set[int] = set()
+    for a in sorteio.anulados:
+        i = a.ordem - 1
+        if i >= len(atuais) or (atuais[i]["numero"], atuais[i]["nome"]) != (a.numero, a.nome):
+            return atuais, False
+        fora.add(a.numero)
+        ocupados = fora | {e["numero"] for e in atuais}
+        restantes = [e for e in elegiveis if e["numero"] not in ocupados]
+        if not restantes:
+            return atuais, False
+        atuais[i] = motor.escolher(restantes, a.semente, 1)[0]
+    return atuais, True
 
 
 class ServicoSorteios:
@@ -66,6 +90,34 @@ class ServicoSorteios:
         sorteio.roleta = [{"numero": e["numero"], "nome": e["nome"]} for e in amostra]
         return sorteio
 
+    def refazer(self, pedido: PedidoRefazer) -> Sorteio:
+        """Sorteia outra pessoa no lugar de um ganhador que não pode levar. Os demais não mudam; quem saiu não
+        volta neste sorteio, e o substituto sai da mesma lista de concorrentes, com uma semente nova."""
+        with self.banco.transacao() as con:
+            achado = Sorteios.por_id(con, pedido.sorteio_id)
+            if not achado:
+                raise ErroNegocio("Sorteio não encontrado.")
+            sorteio, elegiveis = achado
+            atual = next((g for g in sorteio.ganhadores if g.ordem == pedido.ordem), None)
+            if not atual or atual.numero != pedido.numero:
+                raise ErroNegocio("Esse ganhador já mudou. Confira o Histórico.")
+            fora = {a.numero for a in sorteio.anulados} | {g.numero for g in sorteio.ganhadores}
+            restantes = [e for e in elegiveis if e["numero"] not in fora]
+            if not restantes:
+                raise ErroNegocio("Não sobrou ninguém para sortear no lugar.")
+            semente = motor.nova_semente()
+            e = motor.escolher(restantes, semente, 1)[0]
+            pessoa = next((p for p in Participantes.da_lista(con, sorteio.lista_id or 0)
+                           if p.numero == e["numero"] and p.nome == e["nome"]), None)
+            anulado = Anulado(ordem=atual.ordem, numero=atual.numero, nome=atual.nome, detalhe=atual.detalhe,
+                              premio=atual.premio, semente=semente, anulado_em=agora())
+            Sorteios.anular(con, sorteio.id, anulado)
+            Sorteios.trocar_ganhador(con, sorteio.id, Ganhador(
+                ordem=atual.ordem, participante_id=pessoa.id if pessoa else None, numero=e["numero"], nome=e["nome"],
+                detalhe=e["detalhe"], premio=atual.premio))
+            novo, _ = Sorteios.por_id(con, sorteio.id)  # type: ignore[misc]
+        return novo
+
     def historico(self) -> list[Sorteio]:
         with self.banco.leitura() as con:
             return Sorteios.historico(con)
@@ -82,9 +134,9 @@ class ServicoSorteios:
             raise ErroNegocio("Sorteio não encontrado.")
         sorteio, elegiveis = achado
         impressao_ok = motor.impressao_digital(elegiveis) == sorteio.impressao
-        refeitos = motor.escolher(elegiveis, sorteio.semente, sorteio.quantidade)
+        refeitos, confere = _refazer_passos(sorteio, elegiveis)
         gravados = [(g.numero, g.nome) for g in sorteio.ganhadores]
-        resultado_ok = [(e["numero"], e["nome"]) for e in refeitos] == gravados
+        resultado_ok = confere and [(e["numero"], e["nome"]) for e in refeitos] == gravados
         return {
             "sorteio": asdict(sorteio),
             "impressao_ok": impressao_ok,

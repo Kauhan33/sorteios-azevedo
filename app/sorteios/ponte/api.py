@@ -33,6 +33,7 @@ from ..dominio.modelos import (
     PedidoExportarPacote,
     PedidoPdfLista,
     PedidoComprovante,
+    PedidoRefazer,
     PremiosLista,
     LoteParticipantes,
     NovaLista,
@@ -325,6 +326,10 @@ class Api:
     @endpoint()
     def historico(self):
         return self._sorteios.historico()
+
+    @endpoint(PedidoRefazer)
+    def sorteio_refazer(self, dados: PedidoRefazer):
+        return self._sorteios.refazer(dados)
 
     @endpoint()
     def sorteio_verificar(self, sorteio_id: int):

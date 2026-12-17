@@ -5,7 +5,7 @@
 import { api } from '../nucleo/api.js';
 import { $, cru, elemento, espera, fmtNum, html, render } from '../nucleo/dom.js';
 import { icone } from '../nucleo/icones.js';
-import { toast } from '../nucleo/ui.js';
+import { confirmar, toast } from '../nucleo/ui.js';
 import { Som } from './audio.js';
 import { Ceu } from './ceu.js';
 import { Confete } from './confete.js';
@@ -66,6 +66,7 @@ class Palco {
         <div class="palco-chips" id="palco-chips"></div>
         <footer class="palco-rodape">
           <span id="palco-dica"></span>
+          <button type="button" class="palco-refazer" title="Outra pessoa no lugar deste ganhador (R)">${icone('atualizar')} Sortear de novo</button>
           <div class="palco-controles">
             <button data-p="som" title="Som (M)">${icone('som')}</button>
             <button data-p="tela" title="Tela cheia (F)">${icone('tela')}</button>
@@ -86,6 +87,7 @@ class Palco {
       if (b) this._controle(b.dataset.p);
     });
     this._somIcone();
+    $('.palco-refazer', this.el).addEventListener('click', () => this.refazer());
     document.addEventListener('keydown', this._teclas, true);
     requestAnimationFrame(() => this.el.classList.add('aberto'));
     this._alternarTela(true);
@@ -126,13 +128,14 @@ class Palco {
   }
 
   _teclas(e) {
-    if (document.querySelector('.modal-fundo')) return;
+    if (document.querySelector('.modal-fundo') || e.ctrlKey || e.altKey || e.metaKey) return;
     const k = e.key.toLowerCase();
-    if ([' ', 'enter', 'escape', 'f', 'm', 'f11'].includes(k)) { e.preventDefault(); e.stopPropagation(); }
+    if ([' ', 'enter', 'escape', 'f', 'm', 'f11', 'r'].includes(k)) { e.preventDefault(); e.stopPropagation(); }
     if (k === 'escape') this.fechar();
     else if (k === 'm') this._controle('som');
     else if (k === 'f' || k === 'f11') this._controle('tela');
     else if (k === ' ' || k === 'enter') this.avancar();
+    else if (k === 'r') this.refazer();
   }
 
   /** No alto do palco: o prêmio que está valendo ou, sem prêmios cadastrados, o título. */
@@ -144,7 +147,7 @@ class Palco {
   /** Ganhadores já revelados, no pé do palco. Ficam os mais recentes: a faixa não passa de um quinto da tela. */
   _chip(g, largura) {
     const chips = $('#palco-chips', this.el);
-    chips.append(elemento(html`<div class="chip"><b>${g.ordem}º</b><span>${fmtNum(g.numero, largura)}</span>${g.nome}${g.premio ? html`<em>${g.premio}</em>` : ''}</div>`));
+    chips.append(elemento(html`<div class="chip" data-ordem="${g.ordem}"><b>${g.ordem}º</b><span>${fmtNum(g.numero, largura)}</span>${g.nome}${g.premio ? html`<em>${g.premio}</em>` : ''}</div>`));
     while (chips.offsetHeight > innerHeight * 0.2 && chips.querySelectorAll('.chip:not(.mais)').length > 1) {
       chips.querySelector('.chip:not(.mais)').remove();
       this.escondidos++;
@@ -254,16 +257,44 @@ class Palco {
     await this._encenar(this.resultado.ganhadores[this.indice]);
   }
 
+  /**
+   * Sorteia outra pessoa no lugar de quem está na tela (não pode levar). Só esta rodada muda;
+   * o Python registra quem saiu antes de a animação começar.
+   */
+  async refazer() {
+    if (this.ocupado || this.fase !== 'revelacao') return;
+    this.ocupado = true;
+    const g = this.resultado.ganhadores[this.indice];
+    const varios = this.resultado.ganhadores.length > 1;
+    const sim = await confirmar({
+      titulo: 'Sortear de novo?',
+      texto: `${g.nome} (nº ${fmtNum(g.numero, this.o.largura)}) sai deste sorteio e outra pessoa é sorteada no lugar${g.premio ? ` para ganhar: ${g.premio}` : ''}.${varios ? ' Os outros ganhadores não mudam.' : ''} A troca fica registrada no Histórico.`,
+      rotulo: 'Sortear de novo',
+    });
+    if (!sim || this.fechando) { this.ocupado = false; return; }
+    try {
+      const novo = await api.sorteio_refazer({ sorteio_id: this.resultado.id, ordem: g.ordem, numero: g.numero });
+      this.resultado = { ...novo, roleta: this.resultado.roleta.filter((p) => p.numero !== g.numero) };
+      $(`#palco-chips [data-ordem="${g.ordem}"]`, this.el)?.remove();
+      await this.contagem(varios ? this.o.segundosProximos ?? 3 : this.o.segundos, false, varios ? `Novo sorteio · ${g.ordem}º ganhador` : 'Novo sorteio');
+    } catch (e) {
+      this.ocupado = false;
+      if (!this.fechando) toast(e.message ?? String(e), { tipo: 'erro', duracao: 7000 });
+      return;
+    }
+    await this._encenar(this.resultado.ganhadores[this.indice]);
+  }
+
   /** Contagem regressiva com anel, batidas de coração e clímax nos 3 últimos segundos. */
-  async contagem(segundos, completa) {
+  async contagem(segundos, completa, sobre = '') {
     this._fase('contagem');
     this._cabecalho();
-    this._dica(completa ? html`Sorteio em andamento… <kbd>Esc</kbd> interrompe a animação (o resultado fica registrado)` : html`Próximo ganhador…`);
+    this._dica(completa ? html`Sorteio em andamento… <kbd>Esc</kbd> interrompe a animação (o resultado fica registrado)` : html`${sobre || 'Próximo ganhador'}…`);
     const C = 2 * Math.PI * 46;
     const frases = this.frases.contagem;
     render(this.centro, html`
       <div class="contagem">
-        ${completa ? '' : html`<div class="contagem-sobre">${this.indice + 1}º ganhador</div>`}
+        ${completa ? '' : html`<div class="contagem-sobre">${sobre || `${this.indice + 1}º ganhador`}</div>`}
         <div class="anel">
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <defs><linearGradient id="grad-anel" x1="0" y1="0" x2="1" y2="1">
