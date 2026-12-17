@@ -130,6 +130,7 @@ th.num {{ color: #fff; font-size: 8.5pt; }}
 .vencedor {{ display: flex; align-items: center; gap: 16px; background: #FBF4E1; border: 1px solid #EFDDAA; border-radius: 10px; padding: 10px 18px; margin-bottom: 6px; break-inside: avoid; }}
 .vencedor .n {{ font-size: 24pt; font-weight: 700; color: {BORDO}; min-width: 64px; text-align: center; }}
 .vencedor b {{ display: block; font-size: 16pt; color: #1e191b; overflow-wrap: anywhere; }}
+.vencedor strong {{ display: block; color: {BORDO}; overflow-wrap: anywhere; }}
 .vencedor small {{ display: block; color: #5d5558; }}
 .selo {{ text-align: center; border-radius: 8px; padding: 7px 12px; margin-bottom: 12px; font-weight: 600; background: #EAF6EE; border: 1px solid #BFE3CB; color: #1D6B3A; break-inside: avoid; }}
 .selo.falha {{ background: #FDECEC; border-color: #F2BDBD; color: #9B1C1C; }}
@@ -196,6 +197,8 @@ def opcoes_salvas(banco: Banco, lista: Lista) -> dict[str, Any]:
         salvo = Ajustes.ler(con).get(_chave(lista.id))
     if isinstance(salvo, dict):
         padrao.update({k: v for k, v in salvo.items() if k in padrao})
+    if lista.premios:  # o que está cadastrado na lista vale mais que o último PDF
+        padrao["premios"] = lista.premios
     return padrao
 
 

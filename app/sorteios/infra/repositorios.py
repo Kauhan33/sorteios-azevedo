@@ -44,11 +44,11 @@ class Listas:
         return Lista(**dict(r)) if r else None
 
     @staticmethod
-    def inserir(con: Con, nome: str, descricao: str) -> int:
+    def inserir(con: Con, nome: str, descricao: str, premios: str = "") -> int:
         t = agora()
         cur = con.execute(
-            "INSERT INTO lista (nome, descricao, criada_em, atualizada_em) VALUES (?, ?, ?, ?)",
-            (nome, descricao, t, t),
+            "INSERT INTO lista (nome, descricao, premios, criada_em, atualizada_em) VALUES (?, ?, ?, ?, ?)",
+            (nome, descricao, premios, t, t),
         )
         return int(cur.lastrowid)
 
@@ -58,6 +58,19 @@ class Listas:
             "UPDATE lista SET nome = ?, descricao = ?, atualizada_em = ? WHERE id = ?",
             (nome, descricao, agora(), lista_id),
         )
+
+    @staticmethod
+    def definir_premios(con: Con, lista_id: int, premios: str) -> None:
+        con.execute("UPDATE lista SET premios = ?, atualizada_em = ? WHERE id = ?", (premios, agora(), lista_id))
+
+    @staticmethod
+    def premios_entregues(con: Con, lista_id: int) -> list[sqlite3.Row]:
+        """Prêmios que já saíram nos sorteios desta lista, do mais antigo para o mais novo."""
+        return con.execute(
+            """SELECT g.premio, g.nome FROM ganhador g JOIN sorteio s ON s.id = g.sorteio_id
+                WHERE s.lista_id = ? AND g.premio <> '' ORDER BY s.id, g.ordem""",
+            (lista_id,),
+        ).fetchall()
 
     @staticmethod
     def tocar(con: Con, lista_id: int) -> None:
@@ -169,9 +182,10 @@ class Sorteios:
         )
         sorteio_id = int(cur.lastrowid)
         con.executemany(
-            """INSERT INTO ganhador (sorteio_id, ordem, participante_id, numero, nome, detalhe, participante_codigo)
-               VALUES (?, ?, ?, ?, ?, ?, COALESCE((SELECT codigo FROM participante WHERE id = ?), ''))""",
-            [(sorteio_id, g.ordem, g.participante_id, g.numero, g.nome, g.detalhe, g.participante_id) for g in s.ganhadores],
+            """INSERT INTO ganhador (sorteio_id, ordem, participante_id, numero, nome, detalhe, premio, participante_codigo)
+               VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT codigo FROM participante WHERE id = ?), ''))""",
+            [(sorteio_id, g.ordem, g.participante_id, g.numero, g.nome, g.detalhe, g.premio, g.participante_id)
+             for g in s.ganhadores],
         )
         return sorteio_id
 
@@ -185,7 +199,7 @@ class Sorteios:
             gs = con.execute(
                 # o id sai do código: fica vazio se a pessoa foi excluída, mesmo que o id antigo já seja de outra
                 """SELECT ordem, (SELECT p.id FROM participante p WHERE p.codigo = g.participante_codigo) AS participante_id,
-                          numero, nome, detalhe
+                          numero, nome, detalhe, premio
                      FROM ganhador g WHERE sorteio_id = ? ORDER BY ordem""",
                 (d["id"],),
             ).fetchall()

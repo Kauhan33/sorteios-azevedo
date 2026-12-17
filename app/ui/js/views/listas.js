@@ -143,6 +143,17 @@ export async function montar(el, { ir }) {
           </div>
         </div>
 
+        <div class="premios-faixa">
+          <div class="premios-texto">
+            <b>${icone('presente')} Prêmios</b>
+            ${a.premios_situacao.length ? html`
+              <ol class="premios-chips">${a.premios_situacao.map((x, i) => html`
+                <li class="${x.ganhador ? 'saiu' : ''}" title="${x.ganhador ? `Já saiu para ${x.ganhador}` : 'Ainda não sorteado'}"><i>${i + 1}º</i> ${x.premio}</li>`)}</ol>`
+            : html`<small>Opcional. Sem prêmios aqui, você informa na hora do sorteio.</small>`}
+          </div>
+          <button class="btn btn-secundario" data-acao="premios">${icone(a.premios_situacao.length ? 'editar' : 'mais')} ${a.premios_situacao.length ? 'Editar prêmios' : 'Definir prêmios'}</button>
+        </div>
+
         <form class="adicionar" id="form-add" autocomplete="off">
           <label class="campo num"><span>Nº</span><input class="entrada" name="numero" type="number" min="1" placeholder="Auto"></label>
           <label class="campo"><span>Nome</span><input class="entrada" name="nome" maxlength="120" placeholder="Nome da pessoa" required></label>
@@ -204,6 +215,19 @@ export async function montar(el, { ir }) {
         aoEnviar: (d) => api.lista_criar(d),
       });
       if (nova) { toast(`Lista “${nova.nome}” criada.`); listas = await api.listas(); await selecionar(nova.id); }
+    },
+    async premios() {
+      const r = await modal({
+        titulo: 'Prêmios desta lista', largo: true,
+        texto: 'Um por linha, na ordem em que serão sorteados. Na hora do sorteio eles já vêm marcados, com um ganhador para cada um. Deixe em branco para informar só na hora.',
+        corpo: html`
+          <textarea class="area" name="premios" rows="7" autofocus placeholder="Smart TV 50&quot;
+Vale-compras de R$ 200
+Cesta de Natal">${atual.premios}</textarea>`,
+        botoes: [{ rotulo: 'Cancelar', classe: 'btn-fantasma' }, { rotulo: 'Salvar prêmios', classe: 'btn-primario', enviar: true, icone: 'ok' }],
+        aoEnviar: (d) => api.lista_premios({ lista_id: atual.id, premios: d.premios }),
+      });
+      if (r) { toast(r.premios ? 'Prêmios salvos.' : 'Lista sem prêmios: você informa na hora do sorteio.'); await recarregar(); }
     },
     async 'editar-lista'() {
       const r = await modal({

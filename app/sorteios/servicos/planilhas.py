@@ -201,7 +201,7 @@ def exportar_historico(sorteios: list[Sorteio], destino: str | Path) -> Path:
             r += 1
             data = datetime.fromisoformat(s.realizado_em).strftime("%d/%m/%Y %H:%M")
             for c, v in enumerate(
-                [s.id, data, s.lista_nome, s.titulo, g.ordem, g.numero, g.nome, g.detalhe, s.total_elegiveis, s.semente],
+                [s.id, data, s.lista_nome, g.premio or s.titulo, g.ordem, g.numero, g.nome, g.detalhe, s.total_elegiveis, s.semente],
                 start=1,
             ):
                 ws.cell(row=r, column=c, value=v)

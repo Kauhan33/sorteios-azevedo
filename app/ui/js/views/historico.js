@@ -29,7 +29,7 @@ export async function montar(el) {
                 </div>
                 <ol class="ganhadores">
                   ${s.ganhadores.map((g) => html`
-                    <li><span class="g-ordem">${g.ordem}º</span><span class="g-num">${g.numero}</span><b>${g.nome}</b>${g.detalhe ? html`<small>${g.detalhe}</small>` : ''}</li>`)}
+                    <li><span class="g-ordem">${g.ordem}º</span><span class="g-num">${g.numero}</span><b>${g.nome}</b>${g.detalhe ? html`<small>${g.detalhe}</small>` : ''}${g.premio && g.premio !== s.titulo ? html`<em class="g-premio">${g.premio}</em>` : ''}</li>`)}
                 </ol>
               </div>
               <div class="evento-acoes">

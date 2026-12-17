@@ -15,7 +15,9 @@ from ..dominio.modelos import (
     NovaLista,
     NovoParticipante,
     Participante,
+    PremiosLista,
     Renumeracao,
+    linhas_de_premios,
 )
 from ..infra.banco import Banco
 from ..infra.repositorios import Listas, Participantes
@@ -67,6 +69,18 @@ def interpretar_texto(texto: str) -> list[LinhaEntrada | str]:
     return saida
 
 
+def _situacao_dos_premios(premios: str, entregues: list) -> list[dict]:
+    """Casa cada linha de prêmio com quem já a levou. Prêmios repetidos ("Brinde", "Brinde") contam um a um."""
+    saiu: dict[str, list[str]] = {}
+    for r in entregues:
+        saiu.setdefault(r["premio"], []).append(r["nome"])
+    situacao = []
+    for premio in linhas_de_premios(premios):
+        nomes = saiu.get(premio)
+        situacao.append({"premio": premio, "ganhador": nomes.pop(0) if nomes else None})
+    return situacao
+
+
 class ServicoListas:
     def __init__(self, banco: Banco) -> None:
         self.banco = banco
@@ -84,6 +98,7 @@ class ServicoListas:
             lista.participantes = Participantes.da_lista(con, lista_id)
             lista.total = len(lista.participantes)
             lista.ganhadores = sum(p.ja_ganhou for p in lista.participantes)
+            lista.premios_situacao = _situacao_dos_premios(lista.premios, Listas.premios_entregues(con, lista_id))
             return lista
 
     # ---------------------------------------------------------------- listas
@@ -104,13 +119,19 @@ class ServicoListas:
             raise ErroNegocio(f"Já existe uma lista chamada “{dados.nome}”.") from None
         return self.obter(dados.id)
 
+    def definir_premios(self, dados: PremiosLista) -> Lista:
+        with self.banco.transacao() as con:
+            self._exigir_lista(con, dados.lista_id)
+            Listas.definir_premios(con, dados.lista_id, dados.premios)
+        return self.obter(dados.lista_id)
+
     def duplicar(self, lista_id: int) -> Lista:
         origem = self.obter(lista_id)
         with self.banco.transacao() as con:
             nome, n = f"{origem.nome} (cópia)", 2
             while Listas.por_nome(con, nome):
                 nome, n = f"{origem.nome} (cópia {n})", n + 1
-            novo_id = Listas.inserir(con, nome[:80], origem.descricao)
+            novo_id = Listas.inserir(con, nome[:80], origem.descricao, origem.premios)
             for p in origem.participantes:
                 Participantes.inserir(con, novo_id, p.numero, p.nome, p.detalhe)
         return self.obter(novo_id)

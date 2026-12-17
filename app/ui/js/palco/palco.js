@@ -43,6 +43,7 @@ class Palco {
     this.ocupado = false;
     this.resultado = null;
     this.indice = 0;
+    this.premios = o.premios ?? []; // um por ganhador, na ordem; vazio = sorteio sem prêmios cadastrados
     this.telaCheia = false;
     this.disponiveis = o.lista.participantes.filter((p) => !(o.sem_repetir && p.ja_ganhou)).length;
     this._teclas = this._teclas.bind(this);
@@ -59,7 +60,7 @@ class Palco {
         <div class="palco-moldura"></div>
         <header class="palco-topo">
           <img src="${p.logo ?? 'assets/logo-branca.png'}" alt="Azevedo Contábil">
-          <div class="palco-premio"><span></span>${this.o.titulo || 'Sorteio especial'}<span></span></div>
+          <div class="palco-premio"></div>
         </header>
         <main class="palco-centro" id="palco-centro"></main>
         <div class="palco-chips" id="palco-chips"></div>
@@ -75,6 +76,7 @@ class Palco {
         <canvas class="palco-confete"></canvas>
       </div>`);
     $('#palco-raiz').append(this.el);
+    this._cabecalho();
     this.centro = $('#palco-centro', this.el);
     this.ceu = new Ceu($('.palco-ceu', this.el), this.tema);
     this.ceu.iniciar();
@@ -133,6 +135,28 @@ class Palco {
     else if (k === ' ' || k === 'enter') this.avancar();
   }
 
+  /** No alto do palco: o prêmio que está valendo ou, sem prêmios cadastrados, o título. */
+  _cabecalho() {
+    const texto = this.premios[this.indice] ?? (this.o.titulo || 'Sorteio especial');
+    render($('.palco-premio', this.el), html`<span></span>${texto}<span></span>`);
+  }
+
+  /** Ganhadores já revelados, no pé do palco. Ficam os mais recentes: a faixa não passa de um quinto da tela. */
+  _chip(g, largura) {
+    const chips = $('#palco-chips', this.el);
+    chips.append(elemento(html`<div class="chip"><b>${g.ordem}º</b><span>${fmtNum(g.numero, largura)}</span>${g.nome}${g.premio ? html`<em>${g.premio}</em>` : ''}</div>`));
+    while (chips.offsetHeight > innerHeight * 0.2 && chips.querySelectorAll('.chip:not(.mais)').length > 1) {
+      chips.querySelector('.chip:not(.mais)').remove();
+      this.escondidos++;
+      let mais = chips.querySelector('.chip.mais');
+      if (!mais) {
+        mais = elemento(html`<div class="chip mais"></div>`);
+        chips.prepend(mais);
+      }
+      mais.textContent = `+${this.escondidos} antes`;
+    }
+  }
+
   _dica(texto) { render($('#palco-dica', this.el), texto); }
 
   _fase(f) {
@@ -146,6 +170,7 @@ class Palco {
     if (this.fase === 'pronto' && this.disponiveis > 0) this.iniciar();
     else if (this.fase === 'revelacao') {
       if (this.indice < this.resultado.ganhadores.length - 1) this.proximo();
+      else if (this.premios.length) this.fechar(); // os prêmios marcados já saíram
       else this.mostrarPronto();
     }
   }
@@ -155,7 +180,10 @@ class Palco {
     this._fase('pronto');
     this.ceu.intensidade = 0.25;
     render($('#palco-chips', this.el), '');
+    this.escondidos = 0;
     const qtd = Math.min(this.o.quantidade, this.disponiveis);
+    const premios = this.premios;
+    const titulo = this.o.titulo || (premios.length === 1 ? premios[0] : 'Sorteio especial');
     if (!this.disponiveis) {
       render(this.centro, html`
         <div class="pronto">
@@ -169,9 +197,12 @@ class Palco {
     render(this.centro, html`
       <div class="pronto">
         <div class="pronto-sobre">${this.frases.preparo}</div>
-        <h1 class="pronto-titulo">${this.o.titulo || 'Sorteio especial'}</h1>
+        <h1 class="pronto-titulo">${titulo}</h1>
         <p class="pronto-info"><b>${this.disponiveis.toLocaleString('pt-BR')}</b> ${this.disponiveis === 1 ? 'concorrente' : 'concorrentes'}
           · ${this.o.lista.nome}${qtd > 1 ? html` · <b>${qtd}</b> ganhadores` : ''}</p>
+        ${premios.length > 1 ? html`
+          <ol class="pronto-premios">${premios.slice(0, 6).map((x, i) => html`<li><i>${i + 1}º</i> ${x}</li>`)}
+            ${premios.length > 6 ? html`<li>e mais ${premios.length - 6}</li>` : ''}</ol>` : ''}
         <button class="pronto-botao" id="comecar" aria-label="Começar o sorteio">${icone('play')}</button>
       </div>`);
     $('#comecar', this.el).addEventListener('click', () => this.avancar());
@@ -183,7 +214,7 @@ class Palco {
     this.indice = 0;
     this.som.c; // destrava o áudio no gesto do usuário
     const qtd = Math.min(this.o.quantidade, this.disponiveis);
-    const pedido = api.sortear({ lista_id: this.o.lista.id, titulo: this.o.titulo, quantidade: qtd, sem_repetir: this.o.sem_repetir });
+    const pedido = api.sortear({ lista_id: this.o.lista.id, titulo: this.o.titulo, quantidade: qtd, sem_repetir: this.o.sem_repetir, premios: this.premios });
     pedido.catch(() => {}); // tratado abaixo
     try {
       await this.contagem(this.o.segundos, true);
@@ -215,7 +246,7 @@ class Palco {
     this.ocupado = true;
     this.indice++;
     try {
-      await this.contagem(3, false);
+      await this.contagem(this.o.segundosProximos ?? 3, false);
     } catch {
       this.ocupado = false;
       return;
@@ -226,6 +257,7 @@ class Palco {
   /** Contagem regressiva com anel, batidas de coração e clímax nos 3 últimos segundos. */
   async contagem(segundos, completa) {
     this._fase('contagem');
+    this._cabecalho();
     this._dica(completa ? html`Sorteio em andamento… <kbd>Esc</kbd> interrompe a animação (o resultado fica registrado)` : html`Próximo ganhador…`);
     const C = 2 * Math.PI * 46;
     const frases = this.frases.contagem;
@@ -262,7 +294,7 @@ class Palco {
       if (antigo) { antigo.classList.add('sai'); setTimeout(() => antigo.remove(), 600); }
       caixa.append(elemento(html`<span class="digito ${climax ? 'quente' : ''}">${n}</span>`));
 
-      if (completa && !climax && frases.length > 1) {
+      if (!climax && frases.length > 1) {
         const i = Math.min(frases.length - 2, Math.floor(prog * (frases.length - 1)));
         if (frase.textContent !== frases[i]) this._trocarFrase(frase, frases[i]);
       }
@@ -375,22 +407,25 @@ class Palco {
     const largura = Math.max(this.o.largura, String(g.numero).length);
     const letras = [...g.nome].map((c, i) => (c === ' ' ? cru('<span class="espaco-letra"> </span>') : html`<span style="--i:${i}">${c}</span>`));
     render(this.centro, html`
-      <div class="revela">
+      <div class="revela ${g.premio ? 'com-premio' : ''}">
         <div class="revela-rotulo">${total > 1 ? `${g.ordem}º ganhador · ` : ''}${this.frases.vitoria}</div>
         <div class="revela-medalha">
           <div class="revela-raios"></div>
           <div class="revela-disco"><span class="revela-num" style="--dig:${largura}">${fmtNum(g.numero, largura)}</span></div>
         </div>
         <h1 class="revela-nome ${g.nome.length > 26 ? 'longo' : ''}">${letras}</h1>
-        ${g.detalhe ? html`<div class="revela-detalhe">${g.detalhe}</div>` : ''}
+        <div class="revela-linha">
+          ${g.detalhe ? html`<div class="revela-detalhe">${g.detalhe}</div>` : ''}
+          ${g.premio ? html`<div class="revela-premio">${icone('presente')} ${g.premio}</div>` : ''}
+        </div>
       </div>`);
 
-    const chips = $('#palco-chips', this.el);
-    chips.append(elemento(html`<div class="chip"><b>${g.ordem}º</b><span>${fmtNum(g.numero, largura)}</span>${g.nome}</div>`));
+    this._chip(g, largura);
 
     const resta = this.indice < total - 1;
     this._dica(resta
       ? html`<kbd>Espaço</kbd> revelar o ${this.indice + 2}º ganhador`
+      : this.premios.length ? html`<kbd>Espaço</kbd> voltar ao app`
       : html`<kbd>Espaço</kbd> ${this.disponiveis > 0 ? 'novo sorteio' : 'encerrar'} · <kbd>Esc</kbd> voltar ao app`);
   }
 }

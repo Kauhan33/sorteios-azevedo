@@ -12,6 +12,11 @@ from ..infra.repositorios import Ajustes
 _CHAVE = "versao_vista"
 
 NOVIDADES: dict[str, list[str]] = {
+    "1.5.0": [
+        "Prêmios na própria lista (opcional): em Listas, clique em Definir prêmios. No sorteio eles já vêm marcados, um ganhador para cada.",
+        "A contagem do 2º ganhador em diante agora é ajustável (antes era sempre de 3 segundos).",
+        "No palco, o texto não fica mais por cima da lista quando há muitos ganhadores.",
+    ],
     "1.4.1": [
         "Sorteio com vários ganhadores: os nomes que giram na tela mudam a cada ganhador, sem repetir quem já saiu.",
     ],

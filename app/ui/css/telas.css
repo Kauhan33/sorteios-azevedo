@@ -170,3 +170,23 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 6
 .mes .selecao { height: 38px; }
 
 .evento-acoes { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+
+/* Prêmios: faixa na lista, escolha na hora do sorteio e histórico */
+.premios-faixa { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 12px; padding: 10px 14px; border: 1px dashed var(--c-acento); border-radius: 12px; }
+.premios-texto { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; }
+.premios-texto b { display: inline-flex; align-items: center; gap: 6px; }
+.premios-texto b svg { width: 16px; height: 16px; }
+.premios-texto small { color: var(--texto-2); }
+.premios-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 58px; overflow: auto; }
+.premios-chips li { border: 1px solid #00000018; border-radius: 999px; padding: 2px 10px; overflow-wrap: anywhere; }
+.premios-chips li i { font-style: normal; color: var(--texto-2); }
+.premios-chips li.saiu { text-decoration: line-through; opacity: .55; }
+.premios-faixa .btn { flex: none; }
+.premios-escolha:empty { display: none; }
+.premios-marcar { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-height: 190px; overflow: auto; }
+.premios-marcar label { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid #00000014; border-radius: 10px; cursor: pointer; }
+.premios-marcar input { width: 16px; height: 16px; accent-color: var(--c-primaria); flex: none; }
+.premios-marcar b { overflow-wrap: anywhere; }
+.premios-marcar small { display: block; color: var(--texto-2); }
+.g-premio { font-style: normal; font-weight: 600; color: var(--c-primaria); }
+.sem-italico { font-style: normal; }

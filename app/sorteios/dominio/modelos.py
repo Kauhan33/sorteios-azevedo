@@ -5,7 +5,7 @@ from datetime import date
 
 import re
 from dataclasses import asdict, dataclass, field
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -35,6 +35,9 @@ class Lista:
     total: int = 0
     ganhadores: int = 0
     participantes: list[Participante] = field(default_factory=list)
+    premios: str = ""  # cadastrados na lista, um por linha
+    # cada prêmio com o nome de quem já o levou (ou None); só preenchido ao abrir a lista
+    premios_situacao: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -44,6 +47,7 @@ class Ganhador:
     numero: int
     nome: str
     detalhe: str
+    premio: str = ""
 
 
 @dataclass(slots=True)
@@ -107,6 +111,29 @@ class Entrada(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 
 
+MAX_PREMIOS, MAX_PREMIO = 100, 120
+
+
+def linhas_de_premios(texto: str) -> list[str]:
+    """Um prêmio por linha; linhas vazias não contam."""
+    return [linha.strip() for linha in texto.splitlines() if linha.strip()]
+
+
+class PremiosLista(Entrada):
+    lista_id: int
+    premios: str = Field(default="", max_length=MAX_PREMIOS * (MAX_PREMIO + 1))
+
+    @field_validator("premios")
+    @classmethod
+    def _uma_por_linha(cls, v: str) -> str:
+        linhas = linhas_de_premios(v)
+        if len(linhas) > MAX_PREMIOS:
+            raise ValueError(f"no máximo {MAX_PREMIOS} prêmios.")
+        if any(len(linha) > MAX_PREMIO for linha in linhas):
+            raise ValueError(f"cada prêmio pode ter até {MAX_PREMIO} letras.")
+        return "\n".join(linhas)
+
+
 class NovaLista(Entrada):
     nome: str = Field(min_length=1, max_length=80)
     descricao: str = Field(default="", max_length=300)
@@ -145,12 +172,15 @@ class PedidoSorteio(Entrada):
     titulo: str = Field(default="", max_length=120)
     quantidade: int = Field(default=1, ge=1, le=100)
     sem_repetir: bool = True
+    # um ganhador para cada prêmio, na ordem; quando vem preenchido, manda na quantidade
+    premios: list[Annotated[str, Field(min_length=1, max_length=MAX_PREMIO)]] = Field(default_factory=list, max_length=MAX_PREMIOS)
 
 
 class AjustesTema(Entrada):
     tema_ativo: str = Field(min_length=1, max_length=40)
     temas_por_mes: dict[str, str] = Field(default_factory=dict)
     contagem_segundos: int = Field(default=10, ge=3, le=30)
+    contagem_proximos_segundos: int = Field(default=3, ge=3, le=30)  # do 2º ganhador em diante
     som: bool = True
 
 

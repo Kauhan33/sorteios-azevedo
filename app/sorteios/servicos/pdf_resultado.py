@@ -27,7 +27,8 @@ def montar_html(sorteio: Sorteio, elegiveis: list[dict[str, Any]], integro: bool
 
     vencedores = "".join(
         f'<div class="vencedor"><span class="n">{g.numero}</span><div>'
-        f'<b>{e(g.nome)}</b><small>{e(" · ".join(p for p in (f"{g.ordem}º sorteado" if varios else "", g.detalhe) if p))}</small></div></div>'
+        f'<b>{e(g.nome)}</b>' + (f'<strong>{e(g.premio)}</strong>' if g.premio else '')
+        + f'<small>{e(" · ".join(p for p in (f"{g.ordem}º sorteado" if varios else "", g.detalhe) if p))}</small></div></div>'
         for g in sorteio.ganhadores)
     fichas = [("Data do sorteio", data_hora(sorteio.realizado_em)), ("Lista", sorteio.lista_nome),
               ("Concorrentes", str(sorteio.total_elegiveis)), ("Sorteados", str(len(sorteio.ganhadores)))]

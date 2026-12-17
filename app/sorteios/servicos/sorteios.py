@@ -29,30 +29,33 @@ class ServicoSorteios:
                     "Ninguém disponível para sortear nesta lista."
                     + (" Todos já foram sorteados." if pedido.sem_repetir else "")
                 )
-            if pedido.quantidade > len(elegiveis):
+            premios = pedido.premios
+            quantidade = len(premios) or pedido.quantidade
+            if quantidade > len(elegiveis):
                 raise ErroNegocio(
                     f"Só há {len(elegiveis)} participante(s) disponível(is); "
-                    f"não dá para sortear {pedido.quantidade}."
+                    f"não dá para sortear {quantidade}."
                 )
 
             instantaneo = [{"id": p.id, "numero": p.numero, "nome": p.nome, "detalhe": p.detalhe} for p in elegiveis]
             semente = motor.nova_semente()
-            escolhidos = motor.escolher(instantaneo, semente, pedido.quantidade)
+            escolhidos = motor.escolher(instantaneo, semente, quantidade)
 
             sorteio = Sorteio(
                 id=0,
                 lista_id=lista.id,
                 lista_nome=lista.nome,
-                titulo=pedido.titulo,
+                titulo=pedido.titulo or (premios[0] if len(premios) == 1 else ""),
                 tema=tema,
-                quantidade=pedido.quantidade,
+                quantidade=quantidade,
                 sem_repetir=pedido.sem_repetir,
                 semente=semente,
                 impressao=motor.impressao_digital(instantaneo),
                 total_elegiveis=len(instantaneo),
                 realizado_em=agora(),
                 ganhadores=[
-                    Ganhador(ordem=i + 1, participante_id=e["id"], numero=e["numero"], nome=e["nome"], detalhe=e["detalhe"])
+                    Ganhador(ordem=i + 1, participante_id=e["id"], numero=e["numero"], nome=e["nome"], detalhe=e["detalhe"],
+                             premio=premios[i] if premios else "")
                     for i, e in enumerate(escolhidos)
                 ],
             )

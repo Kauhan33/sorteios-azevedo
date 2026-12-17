@@ -19,7 +19,14 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from .. import __version__
-from ..dominio.modelos import ErroNegocio, Ganhador, Sorteio, email_valido
+from ..dominio.modelos import (
+    ErroNegocio,
+    Ganhador,
+    Sorteio,
+    email_valido,
+    MAX_PREMIO,
+    MAX_PREMIOS,
+)
 from ..infra.banco import Banco, agora
 from ..infra.repositorios import AmigoGrupos, AmigoParticipantes, Listas, Participantes, Sorteios
 from . import motor
@@ -54,6 +61,7 @@ class _Ganh(_Base):
     numero: int
     nome: str = Field(max_length=120)
     detalhe: str = Field(default="", max_length=120)
+    premio: str = Field(default="", max_length=120)
 
 
 class _Elegivel(_Base):
@@ -79,6 +87,7 @@ class _SorteioLista(_Base):
 class _DadosLista(_Base):
     nome: str = Field(min_length=1, max_length=80)
     descricao: str = Field(default="", max_length=300)
+    premios: str = Field(default="", max_length=MAX_PREMIOS * (MAX_PREMIO + 1))
     criada_em: str = Field(default="", max_length=40)
     participantes: list[_PartLista] = Field(max_length=MAX_PESSOAS)
     sorteios: list[_SorteioLista] = Field(default_factory=list, max_length=MAX_SORTEIOS)
@@ -223,10 +232,11 @@ class ServicoTransferencia:
                         "semente": s.semente, "impressao": s.impressao, "total_elegiveis": s.total_elegiveis,
                         "realizado_em": s.realizado_em, "elegiveis": elegiveis,
                         "ganhadores": [{"ordem": g.ordem, "participante_id": g.participante_id, "numero": g.numero,
-                                        "nome": g.nome, "detalhe": g.detalhe} for g in s.ganhadores],
+                                        "nome": g.nome, "detalhe": g.detalhe, "premio": g.premio}
+                                       for g in s.ganhadores],
                     })
         dados = {
-            "nome": lista.nome, "descricao": lista.descricao, "criada_em": lista.criada_em,
+            "nome": lista.nome, "descricao": lista.descricao, "premios": lista.premios, "criada_em": lista.criada_em,
             "participantes": [{"id": p.id, "numero": p.numero, "nome": p.nome, "detalhe": p.detalhe} for p in pessoas],
             "sorteios": sorteios,
         }
@@ -240,7 +250,7 @@ class ServicoTransferencia:
     @staticmethod
     def _criar_lista(con: sqlite3.Connection, d: _DadosLista) -> dict[str, Any]:
         nome = _nome_livre(con, "lista", d.nome, 80)
-        lista_id = Listas.inserir(con, nome, d.descricao)
+        lista_id = Listas.inserir(con, nome, d.descricao, d.premios)
         novos: dict[int, int] = {}
         for p in sorted(d.participantes, key=lambda x: x.id):
             novos[p.id] = Participantes.inserir(con, lista_id, p.numero, p.nome, p.detalhe)
@@ -250,7 +260,7 @@ class ServicoTransferencia:
                 sem_repetir=s.sem_repetir, semente=s.semente, impressao=s.impressao, total_elegiveis=s.total_elegiveis,
                 realizado_em=s.realizado_em,
                 ganhadores=[Ganhador(ordem=g.ordem, participante_id=novos.get(g.participante_id) if g.participante_id is not None else None,
-                                     numero=g.numero, nome=g.nome, detalhe=g.detalhe) for g in s.ganhadores],
+                                     numero=g.numero, nome=g.nome, detalhe=g.detalhe, premio=g.premio) for g in s.ganhadores],
             )
             # O instantâneo dos elegíveis é guardado como veio: é ele que a verificação refaz.
             Sorteios.inserir(con, registro, [e.model_dump() for e in s.elegiveis])

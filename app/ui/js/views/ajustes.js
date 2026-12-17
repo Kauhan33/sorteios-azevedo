@@ -60,6 +60,8 @@ export async function montar(el) {
           <div class="cartao-corpo grade">
             <label class="campo"><span>Contagem regressiva padrão: <b id="seg">${aj.contagem_segundos}s</b></span>
               <input type="range" class="faixa" id="contagem" min="3" max="30" value="${aj.contagem_segundos}"></label>
+            <label class="campo"><span>Contagem do 2º ganhador em diante: <b id="seg-prox">${aj.contagem_proximos_segundos}s</b></span>
+              <input type="range" class="faixa" id="contagem-proximos" min="3" max="30" value="${aj.contagem_proximos_segundos}"></label>
             <label class="alternador"><input type="checkbox" id="som" ${aj.som ? 'checked' : ''}>
               <div><b>Efeitos sonoros</b><small>Batidas, rufar e fanfarra gerados pelo próprio app (sem arquivos de áudio).</small></div></label>
           </div>
@@ -91,6 +93,7 @@ export async function montar(el) {
     }),
     on(el, 'change', '[data-mes]', (_, s) => { aj.temas_por_mes[s.dataset.mes] = s.value; }),
     on(el, 'input', '#contagem', (_, i) => { aj.contagem_segundos = +i.value; $('#seg', el).textContent = `${i.value}s`; }),
+    on(el, 'input', '#contagem-proximos', (_, i) => { aj.contagem_proximos_segundos = +i.value; $('#seg-prox', el).textContent = `${i.value}s`; }),
     on(el, 'change', '#som', (_, i) => { aj.som = i.checked; }),
     on(el, 'click', '#pasta', () => api.abrir_pasta_dados().catch(erro)),
     on(el, 'click', '#exportar-massa', () => exportarEmMassa().catch(erro)),

@@ -33,6 +33,7 @@ from ..dominio.modelos import (
     PedidoExportarPacote,
     PedidoPdfLista,
     PedidoComprovante,
+    PremiosLista,
     LoteParticipantes,
     NovaLista,
     NovoAmigo,
@@ -171,6 +172,10 @@ class Api:
     @endpoint(NovaLista)
     def lista_criar(self, dados: NovaLista):
         return self._listas.criar(dados)
+
+    @endpoint(PremiosLista)
+    def lista_premios(self, dados: PremiosLista):
+        return self._listas.definir_premios(dados)
 
     @endpoint(EdicaoLista)
     def lista_editar(self, dados: EdicaoLista):

@@ -114,6 +114,11 @@ MIGRACOES: list[str] = [
               AND (p.nome = ganhador.nome OR p.criado_em <= s.realizado_em)), '');
     CREATE INDEX ix_ganhador_codigo ON ganhador (participante_codigo);
     """,
+    # v4 — prêmios podem ser cadastrados na lista (um por linha); cada ganhador guarda o prêmio que levou
+    """
+    ALTER TABLE lista ADD COLUMN premios TEXT NOT NULL DEFAULT '';
+    ALTER TABLE ganhador ADD COLUMN premio TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 

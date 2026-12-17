@@ -161,6 +161,20 @@ Aba própria no menu (atalho `Ctrl+6`), separada dos sorteios de números.
   (sem viés). Não depende do `random` do Python, então qualquer um pode refazer o cálculo
   (`app/sorteios/servicos/motor.py`).
 
+## Prêmios
+
+Em **Listas**, a faixa **Prêmios** guarda o que será sorteado naquela lista (um por linha, na ordem). É opcional.
+
+- **Com prêmios cadastrados:** em *Preparar sorteio* eles já vêm marcados, com um ganhador para cada um. Desmarque para sortear um
+  de cada vez. O prêmio aparece no palco, no Histórico, no Excel, no comprovante e no PDF dos números.
+- **Quem já saiu** fica desmarcado, com o nome do ganhador. Para sortear de novo (ganhador ausente, teste), marque outra vez.
+- **Sem prêmios** (ou nenhum marcado): o app pergunta o prêmio e a quantidade na hora, como antes.
+
+## Contagem regressiva
+
+Há dois tempos, de 3 a 30 segundos: o do **1º ganhador** e o **do 2º em diante**. Escolha em *Preparar sorteio* (vale para aquele
+sorteio) ou em *Temas e ajustes → Palco* (padrão). No palco, a lista de quem já saiu mostra os mais recentes; o resto vira "+N antes".
+
 ## Comprovante do resultado
 
 No **Histórico**, o botão **Comprovante** gera um PDF daquele sorteio com a marca da Azevedo: prêmio, ganhadores, data, lista,
